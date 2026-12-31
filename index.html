@@ -195,7 +195,8 @@
       #blackjack-table[hidden],
       #score-panel[hidden],
       #score-form[hidden],
-      #blackjack-score-form[hidden] {
+      #blackjack-score-form[hidden],
+      #trash-talk[hidden] {
         display: none;
       }
 
@@ -459,6 +460,28 @@
         justify-content: space-between;
         color: #9dffd4;
         font-size: 0.95rem;
+      }
+
+      .live-high-score {
+        margin: -0.35rem 0 0.8rem;
+        color: #ffe08a;
+        font-size: 0.86rem;
+        letter-spacing: 0.12em;
+      }
+
+      @media (max-width: 640px) {
+        .live-high-score {
+          font-size: 0.78rem;
+          letter-spacing: 0.08em;
+        }
+      }
+
+      .trash-talk {
+        margin: 0 0 0.85rem;
+        color: #ff8fb3;
+        font-size: 0.95rem;
+        letter-spacing: 0.03em;
+        min-height: 1.35em;
       }
 
       #pong-canvas,
@@ -1226,6 +1249,7 @@
       <div class="landing-scanlines"></div>
     </div>
     <main id="app">
+      <p id="trash-talk" class="trash-talk" hidden aria-live="polite"></p>
       <section id="home-view">
         <div class="landing-status" aria-hidden="true">
           <span class="landing-live">OPEN PAST MIDNIGHT</span>
@@ -1374,6 +1398,7 @@
       <section id="pong-view" hidden>
         <h1>Pong</h1>
         <p id="pong-score">You 0 · CPU 0</p>
+        <p class="live-high-score" id="pong-high-score">HIGH SCORE —</p>
         <canvas id="pong-canvas" width="640" height="400" aria-label="Pong game"></canvas>
         <label class="difficulty" for="pong-difficulty">
           Difficulty
@@ -1392,6 +1417,7 @@
           <span id="galaga-score">SCORE 0</span>
           <span id="galaga-lives">LIVES 3</span>
         </div>
+        <p class="live-high-score" id="galaga-high-score">HIGH SCORE —</p>
         <canvas id="galaga-canvas" width="420" height="640" aria-label="Galaga game"></canvas>
         <label class="difficulty" for="galaga-difficulty">
           Difficulty
@@ -1415,6 +1441,7 @@
           <span id="packman-score">SCORE 0</span>
           <span id="packman-lives">LIVES 3</span>
         </div>
+        <p class="live-high-score" id="packman-high-score">HIGH SCORE —</p>
         <canvas id="packman-canvas" width="360" height="360" aria-label="Packman game"></canvas>
         <label class="difficulty" for="packman-difficulty">
           Difficulty
@@ -1439,6 +1466,7 @@
           <span id="centipede-score">SCORE 0</span>
           <span id="centipede-lives">LIVES 3</span>
         </div>
+        <p class="live-high-score" id="centipede-high-score">HIGH SCORE —</p>
         <canvas id="centipede-canvas" width="480" height="512" aria-label="Centipede game"></canvas>
         <label class="difficulty" for="centipede-difficulty">
           Difficulty
@@ -1462,6 +1490,7 @@
           <span id="asteroids-score">SCORE 0</span>
           <span id="asteroids-lives">LIVES 3</span>
         </div>
+        <p class="live-high-score" id="asteroids-high-score">HIGH SCORE —</p>
         <canvas id="asteroids-canvas" width="480" height="480" aria-label="Asteroids game"></canvas>
         <label class="difficulty" for="asteroids-difficulty">
           Difficulty
@@ -1486,6 +1515,7 @@
           <span id="tetris-score">SCORE 0</span>
           <span id="tetris-lines">LINES 0</span>
         </div>
+        <p class="live-high-score" id="tetris-high-score">HIGH SCORE —</p>
         <canvas id="tetris-canvas" width="320" height="488" aria-label="Tetris game"></canvas>
         <label class="difficulty" for="tetris-difficulty">
           Difficulty
@@ -1507,6 +1537,7 @@
       <section id="blackjack-view" hidden>
         <h1>Blackjack</h1>
         <p class="hint" id="blackjack-hint">Fake chips only. Several players can sit against the house.</p>
+        <p class="live-high-score" id="blackjack-high-score">HIGH SCORE —</p>
         <label class="difficulty" for="blackjack-difficulty">
           Difficulty
           <input id="blackjack-difficulty" type="range" min="1" max="3" step="1" value="2" />
@@ -1619,6 +1650,7 @@
       const blackjackScoreSkipBtn = document.getElementById("blackjack-score-skip");
       const scoreListEl = document.getElementById("score-list");
       const homeScoreList = document.getElementById("home-score-list");
+      const trashTalkEl = document.getElementById("trash-talk");
       const DIFFICULTY_LABELS = { 1: "Easy", 2: "Normal", 3: "Hard" };
       const SCORE_STORAGE_KEY = "midnightArcadeHighScores";
       const NAME_STORAGE_KEY = "midnightArcadePlayerName";
@@ -1683,6 +1715,7 @@
 
       function showHome() {
         hideScorePanel();
+        stopTrashTalk();
         pongView.hidden = true;
         galagaView.hidden = true;
         packmanView.hidden = true;
@@ -1748,6 +1781,7 @@
         store[game] = list.slice(0, 10);
         writeScoreStore(store);
         localStorage.setItem(NAME_STORAGE_KEY, name);
+        updateLiveHighScore(game);
       }
 
       function renderScoreList(game) {
@@ -1767,6 +1801,134 @@
           const value = top ? `${escapeHtml(top.name)} · ${top.score}` : "—";
           return `<li><span>${game.label}</span><span>${value}</span></li>`;
         }).join("");
+      }
+
+      function liveHighScoreText(game) {
+        const top = scoresFor(game)[0];
+        if (!top) return "HIGH SCORE —";
+        return `HIGH SCORE ${top.score} · ${top.name}`;
+      }
+
+      function updateLiveHighScore(game) {
+        const el = document.getElementById(`${game}-high-score`);
+        if (el) el.textContent = liveHighScoreText(game);
+      }
+
+      function updateAllLiveHighScores() {
+        SCORE_GAMES.forEach((game) => updateLiveHighScore(game.id));
+      }
+
+      const TRASH_TALK = {
+        pong: [
+          "That paddle is moving like it owes you money.",
+          "The CPU saw that swing and filed a complaint.",
+          "You call that a rally? The ball wants a refund.",
+        ],
+        galaga: [
+          "Those bugs are flying circles around you.",
+          "Your ship is dodging like it pays rent here.",
+          "The formation is laughing in formation.",
+        ],
+        packman: [
+          "The ghosts already picked your pocket.",
+          "You are eating dots like they might eat back.",
+          "That maze knows your panic route by heart.",
+        ],
+        centipede: [
+          "The mushrooms are doing more work than you.",
+          "That centipede has better footwork.",
+          "You shoot like the high score is optional.",
+        ],
+        asteroids: [
+          "Those rocks have your number.",
+          "Drifting around like the vacuum owes you a plan.",
+          "The ship is spinning. The score is not.",
+        ],
+        tetris: [
+          "That stack is a cry for help.",
+          "You left a hole big enough to park a cabinet.",
+          "The next piece already regrets coming down.",
+        ],
+        blackjack: [
+          "The house can smell fear from the felt.",
+          "Those chips are already packing a bag.",
+          "You bet like the dealer asked nicely.",
+        ],
+        general: [
+          "The high score board is not impressed.",
+          "Insert another excuse. This cabinet is free.",
+          "Midnight already saw a better run than that.",
+          "Keep going. The ghosts need the entertainment.",
+        ],
+      };
+      let trashTalkGame = "";
+      let trashTalkTimer = 0;
+      let trashTalkHideTimer = 0;
+
+      function currentTrashTalkGame() {
+        if (running) return "pong";
+        if (galagaRunning) return "galaga";
+        if (packmanRunning) return "packman";
+        if (centipedeRunning) return "centipede";
+        if (asteroidsRunning) return "asteroids";
+        if (tetrisRunning) return "tetris";
+        if (blackjackRunning) return "blackjack";
+        return "";
+      }
+
+      function gameIsTalkingTime() {
+        if (scorePanelOpen()) return false;
+        if (running) return !state.winner;
+        if (galagaRunning) return galaga.mode === "play";
+        if (packmanRunning) return packman.mode === "play";
+        if (centipedeRunning) return centipede.mode === "play";
+        if (asteroidsRunning) return asteroids.mode === "play";
+        if (tetrisRunning) return tetris.mode === "play";
+        if (blackjackRunning) return blackjack.phase !== "setup";
+        return false;
+      }
+
+      function trashTalkLine(game) {
+        const top = scoresFor(game)[0];
+        const lines = (TRASH_TALK[game] || []).concat(TRASH_TALK.general);
+        if (top) {
+          lines.push(`${top.name} still owns this cabinet with ${top.score}.`);
+          lines.push(`${top.name}'s ${top.score} is sitting pretty. You are not.`);
+        }
+        return lines[Math.floor(Math.random() * lines.length)];
+      }
+
+      function showTrashTalk() {
+        const game = currentTrashTalkGame() || trashTalkGame;
+        if (!game || !gameIsTalkingTime()) return;
+        trashTalkEl.textContent = trashTalkLine(game);
+        trashTalkEl.hidden = false;
+        window.clearTimeout(trashTalkHideTimer);
+        trashTalkHideTimer = window.setTimeout(() => {
+          trashTalkEl.hidden = true;
+        }, 3400);
+      }
+
+      function scheduleTrashTalk() {
+        window.clearTimeout(trashTalkTimer);
+        trashTalkTimer = window.setTimeout(() => {
+          showTrashTalk();
+          if (trashTalkGame) scheduleTrashTalk();
+        }, 6500 + Math.random() * 4500);
+      }
+
+      function startTrashTalk(game) {
+        stopTrashTalk();
+        trashTalkGame = game;
+        scheduleTrashTalk();
+      }
+
+      function stopTrashTalk() {
+        trashTalkGame = "";
+        window.clearTimeout(trashTalkTimer);
+        window.clearTimeout(trashTalkHideTimer);
+        trashTalkEl.hidden = true;
+        trashTalkEl.textContent = "";
       }
 
       function hideScorePanel() {
@@ -1899,6 +2061,7 @@
         hideScorePanel();
         resetMatch();
         running = true;
+        startTrashTalk("pong");
         canvas.focus();
         loop();
       }
@@ -1955,6 +2118,7 @@
         } else {
           scoreEl.textContent = `You ${state.playerScore} · CPU ${state.cpuScore}`;
         }
+        updateLiveHighScore("pong");
       }
 
       function loop() {
@@ -2134,6 +2298,7 @@
         galaga.mode = "play";
         galagaRunning = true;
         hideScorePanel();
+        startTrashTalk("galaga");
         galagaHintEl.textContent = "Move with A/D or arrows. Space fires.";
         galagaLoop();
       }
@@ -2212,6 +2377,7 @@
       function updateGalagaHud() {
         galagaScoreEl.textContent = `SCORE ${galaga.score}`;
         galagaLivesEl.textContent = `LIVES ${galaga.lives}`;
+        updateLiveHighScore("galaga");
       }
 
       function fireGalaga() {
@@ -2538,6 +2704,7 @@
         resetPackman();
         packman.mode = "play";
         packmanRunning = true;
+        startTrashTalk("packman");
         packmanHintEl.textContent = "Move with arrows or WASD. Eat every dot.";
         packmanLoop();
       }
@@ -2603,6 +2770,7 @@
       function updatePackmanHud() {
         packmanScoreEl.textContent = `SCORE ${packman.score}`;
         packmanLivesEl.textContent = `LIVES ${packman.lives}`;
+        updateLiveHighScore("packman");
       }
 
       function packmanDirectionFromKey(key) {
@@ -2953,6 +3121,7 @@
         resetCentipede();
         centipede.mode = "play";
         centipedeRunning = true;
+        startTrashTalk("centipede");
         centipedeHintEl.textContent = "Move with arrows or WASD. Space fires.";
         centipedeLoop();
       }
@@ -3008,6 +3177,7 @@
       function updateCentipedeHud() {
         centipedeScoreEl.textContent = `SCORE ${centipede.score}`;
         centipedeLivesEl.textContent = `LIVES ${centipede.lives}`;
+        updateLiveHighScore("centipede");
       }
 
       function spawnCentipedeWave() {
@@ -3317,6 +3487,7 @@
         resetAsteroids();
         asteroids.mode = "play";
         asteroidsRunning = true;
+        startTrashTalk("asteroids");
         asteroidsHintEl.textContent = "Rotate with A/D or arrows. Up thrusts. Space fires.";
         asteroidsLoop();
       }
@@ -3371,6 +3542,7 @@
       function updateAsteroidsHud() {
         asteroidsScoreEl.textContent = `SCORE ${asteroids.score}`;
         asteroidsLivesEl.textContent = `LIVES ${asteroids.lives}`;
+        updateLiveHighScore("asteroids");
       }
 
       function spawnAsteroidsWave() {
@@ -3655,6 +3827,7 @@
         resetTetris();
         tetris.mode = "play";
         tetrisRunning = true;
+        startTrashTalk("tetris");
         tetrisHintEl.textContent = "Move with arrows. Up rotates. Space drops.";
         tetrisLoop();
       }
@@ -3705,6 +3878,7 @@
       function updateTetrisHud() {
         tetrisScoreEl.textContent = `SCORE ${tetris.score}`;
         tetrisLinesEl.textContent = `LINES ${tetris.lines}`;
+        updateLiveHighScore("tetris");
       }
 
       function randomTetromino() {
@@ -3965,6 +4139,8 @@
         hideScorePanel();
         blackjack.roundsPlayed = 0;
         blackjack.scoresPrompted = false;
+        updateLiveHighScore("blackjack");
+        startTrashTalk("blackjack");
         showBlackjackSetup();
       }
 
@@ -4443,6 +4619,7 @@
           controls.push('<button type="button" data-action="reset">Reset chips</button>');
         }
         blackjackControlsEl.innerHTML = controls.join("");
+        updateLiveHighScore("blackjack");
       }
 
       blackjackControlsEl.addEventListener("click", (event) => {
