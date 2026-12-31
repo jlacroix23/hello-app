@@ -1,0 +1,4109 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>The Midnight Arcade Room</title>
+    <style>
+      :root {
+        color-scheme: dark;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: grid;
+        place-items: center;
+        padding: 1.5rem 0;
+        font-family: "Trebuchet MS", "Avenir Next", "Segoe UI", sans-serif;
+        color: #eef3ff;
+        background:
+          radial-gradient(circle at 20% 10%, rgba(88, 120, 255, 0.28), transparent 28%),
+          radial-gradient(circle at 80% 0%, rgba(255, 92, 168, 0.18), transparent 24%),
+          radial-gradient(circle at 50% 100%, rgba(46, 230, 166, 0.12), transparent 30%),
+          #070914;
+      }
+
+      main {
+        width: min(52rem, calc(100% - 2rem));
+        padding: 1.8rem 1.6rem 1.6rem;
+        border-radius: 1.4rem;
+        background: linear-gradient(180deg, rgba(24, 30, 58, 0.94), rgba(10, 12, 26, 0.96));
+        border: 1px solid rgba(150, 176, 255, 0.22);
+        box-shadow:
+          0 0 0 1px rgba(255, 255, 255, 0.03),
+          0 24px 70px rgba(0, 0, 0, 0.45),
+          0 0 50px rgba(88, 120, 255, 0.12);
+        text-align: center;
+      }
+
+      main.pong-mode {
+        width: min(46rem, calc(100% - 2rem));
+      }
+
+      main.galaga-mode,
+      main.packman-mode,
+      main.centipede-mode,
+      main.asteroids-mode,
+      main.tetris-mode {
+        width: min(34rem, calc(100% - 2rem));
+      }
+
+      main.blackjack-mode {
+        width: min(52rem, calc(100% - 2rem));
+      }
+
+      h1 {
+        margin: 0 0 0.45rem;
+        font-size: 2.15rem;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-shadow: 0 0 22px rgba(120, 170, 255, 0.35);
+      }
+
+      .eyebrow {
+        margin: 0 0 0.35rem;
+        color: #8ea2ff;
+        font-size: 0.78rem;
+        letter-spacing: 0.28em;
+        text-transform: uppercase;
+      }
+
+      #room-title {
+        margin: 0 0 0.55rem;
+        font-size: 1.08rem;
+        line-height: 1.5;
+        color: #d5def8;
+      }
+
+      .hint {
+        margin: 0 0 1rem;
+        font-size: 0.92rem;
+        line-height: 1.5;
+        color: #a9b6de;
+      }
+
+      .actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.7rem;
+        justify-content: center;
+      }
+
+      .game-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 0.9rem;
+        margin-top: 1.15rem;
+      }
+
+      button.game-tile {
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 0.55rem;
+        padding: 0.55rem 0.55rem 0.75rem;
+        border-radius: 1rem;
+        background: linear-gradient(180deg, #1c2448, #12182f);
+        color: #eef3ff;
+        box-shadow: none;
+        border: 1px solid rgba(150, 176, 255, 0.22);
+        text-align: center;
+      }
+
+      button.game-tile:hover {
+        filter: none;
+        border-color: rgba(157, 255, 212, 0.55);
+        transform: translateY(-2px);
+        box-shadow: 0 10px 22px rgba(0, 0, 0, 0.28);
+      }
+
+      .game-thumb {
+        display: block;
+        width: 100%;
+        aspect-ratio: 4 / 3;
+        border-radius: 0.7rem;
+        overflow: hidden;
+        background: #070914;
+        border: 1px solid rgba(150, 176, 255, 0.18);
+      }
+
+      .game-thumb svg {
+        display: block;
+        width: 100%;
+        height: 100%;
+      }
+
+      .game-name {
+        font-size: 0.98rem;
+        letter-spacing: 0.04em;
+      }
+
+      @media (max-width: 640px) {
+        h1 {
+          font-size: 1.7rem;
+        }
+
+        .game-grid {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          gap: 0.7rem;
+        }
+      }
+
+      button {
+        appearance: none;
+        border: 0;
+        border-radius: 999px;
+        padding: 0.72rem 1.15rem;
+        font: inherit;
+        font-size: 0.98rem;
+        background: linear-gradient(180deg, #6d86ff, #4458e0);
+        color: #fff;
+        cursor: pointer;
+        box-shadow: 0 8px 18px rgba(68, 88, 224, 0.35);
+      }
+
+      button.secondary {
+        background: linear-gradient(180deg, #2a3158, #1b2140);
+        color: #eef3ff;
+        box-shadow: none;
+        border: 1px solid rgba(150, 176, 255, 0.2);
+      }
+
+      button:hover {
+        filter: brightness(1.08);
+      }
+
+      button:focus-visible {
+        outline: 3px solid #8dffd2;
+        outline-offset: 3px;
+      }
+
+      #home-view[hidden],
+      #pong-view[hidden],
+      #galaga-view[hidden],
+      #packman-view[hidden],
+      #centipede-view[hidden],
+      #asteroids-view[hidden],
+      #tetris-view[hidden],
+      #blackjack-view[hidden],
+      #blackjack-setup[hidden],
+      #blackjack-table[hidden] {
+        display: none;
+      }
+
+      .bj-felt {
+        margin: 0 0 1rem;
+        padding: 1rem 0.85rem 0.9rem;
+        border-radius: 1.1rem;
+        background:
+          radial-gradient(circle at 50% 0%, rgba(255, 255, 255, 0.08), transparent 42%),
+          linear-gradient(180deg, #146344, #0c3d2c);
+        border: 1px solid rgba(157, 255, 212, 0.22);
+        box-shadow: inset 0 0 28px rgba(0, 0, 0, 0.28);
+      }
+
+      .bj-label {
+        margin: 0 0 0.45rem;
+        color: #d7ffe9;
+        font-size: 0.82rem;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+      }
+
+      .bj-hand,
+      .bj-players {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 0.45rem;
+      }
+
+      #blackjack-dealer {
+        min-height: 3.1rem;
+      }
+
+      #blackjack-setup {
+        margin-bottom: 1rem;
+      }
+
+      #blackjack-table {
+        margin-top: 0.4rem;
+      }
+
+      .bj-players {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
+        gap: 0.65rem;
+        margin-top: 0.9rem;
+      }
+
+      .bj-seat {
+        padding: 0.65rem 0.5rem 0.7rem;
+        border-radius: 0.85rem;
+        background: rgba(6, 18, 14, 0.38);
+        border: 1px solid rgba(215, 255, 233, 0.12);
+      }
+
+      .bj-seat.active {
+        border-color: #8dffd2;
+        box-shadow: 0 0 0 1px rgba(141, 255, 210, 0.35);
+      }
+
+      .bj-seat.broke {
+        opacity: 0.55;
+      }
+
+      .bj-seat h2 {
+        margin: 0 0 0.35rem;
+        font-size: 0.95rem;
+        letter-spacing: 0.04em;
+      }
+
+      .bj-meta {
+        margin: 0.35rem 0 0;
+        color: #d7ffe9;
+        font-size: 0.82rem;
+      }
+
+      .bj-split-hand {
+        margin-top: 0.4rem;
+        padding: 0.35rem 0.25rem 0.15rem;
+        border-radius: 0.6rem;
+        border: 1px solid transparent;
+      }
+
+      .bj-split-hand.active {
+        border-color: rgba(141, 255, 210, 0.55);
+        background: rgba(141, 255, 210, 0.08);
+      }
+
+      .bj-card {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 2.15rem;
+        height: 3rem;
+        padding: 0 0.28rem;
+        border-radius: 0.38rem;
+        background: #f7f4ea;
+        color: #1a1d2b;
+        font-weight: 700;
+        font-size: 0.92rem;
+        box-shadow: 0 4px 10px rgba(0, 0, 0, 0.22);
+      }
+
+      .bj-card.red {
+        color: #c62828;
+      }
+
+      .bj-card.back {
+        background: linear-gradient(135deg, #2a3f8f, #1a2558);
+        color: #d7e2ff;
+      }
+
+      .bj-controls {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 0.55rem;
+        margin: 0 0 1rem;
+      }
+
+      .bj-controls button:disabled {
+        opacity: 0.45;
+        cursor: default;
+        filter: none;
+      }
+
+      #blackjack-setup p {
+        margin: 0 0 0.8rem;
+        color: #d5def8;
+      }
+
+      #pong-score,
+      .galaga-hud,
+      .packman-hud,
+      .centipede-hud,
+      .asteroids-hud,
+      .tetris-hud {
+        margin: 0 0 0.75rem;
+        font-size: 1.15rem;
+        letter-spacing: 0.08em;
+      }
+
+      .galaga-hud,
+      .packman-hud,
+      .centipede-hud,
+      .asteroids-hud,
+      .tetris-hud {
+        display: flex;
+        justify-content: space-between;
+        color: #9dffd4;
+        font-size: 0.95rem;
+      }
+
+      #pong-canvas,
+      #galaga-canvas,
+      #packman-canvas,
+      #centipede-canvas,
+      #asteroids-canvas,
+      #tetris-canvas {
+        display: block;
+        width: 100%;
+        margin: 0 auto 1rem;
+        border-radius: 0.9rem;
+        border: 1px solid rgba(150, 176, 255, 0.28);
+        box-shadow: inset 0 0 30px rgba(0, 0, 0, 0.35), 0 0 24px rgba(88, 120, 255, 0.12);
+      }
+
+      #pong-canvas {
+        max-width: 640px;
+        background: #10182c;
+        cursor: none;
+      }
+
+      #galaga-canvas {
+        width: auto;
+        max-width: 100%;
+        max-height: min(62vh, 520px);
+        background: #070814;
+        touch-action: none;
+      }
+
+      #packman-canvas {
+        max-width: 360px;
+        background: #050510;
+        touch-action: none;
+      }
+
+      #centipede-canvas {
+        max-width: 480px;
+        background: #07140c;
+        touch-action: none;
+        cursor: none;
+      }
+
+      #asteroids-canvas {
+        max-width: 480px;
+        background: #05070f;
+        touch-action: none;
+      }
+
+      #tetris-canvas {
+        max-width: 320px;
+        background: #080914;
+        touch-action: none;
+      }
+
+      .asteroids-pad,
+      .tetris-pad {
+        display: none;
+        grid-template-columns: 1fr 1fr;
+        gap: 0.45rem;
+        margin: 0 0 1rem;
+      }
+
+      .asteroids-pad button,
+      .tetris-pad button {
+        border-radius: 0.8rem;
+        background: linear-gradient(180deg, #2c3768, #1b2344);
+        box-shadow: none;
+      }
+
+      @media (max-width: 640px), (pointer: coarse) {
+        .asteroids-pad,
+        .tetris-pad {
+          display: grid;
+        }
+      }
+
+      .difficulty {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.7rem;
+        margin: 0 0 1rem;
+        font-size: 0.92rem;
+        color: #a9b6de;
+      }
+
+      .difficulty input {
+        width: 9rem;
+        accent-color: #7d93ff;
+      }
+
+      .packman-pad {
+        display: none;
+        grid-template-columns: 1fr 1fr 1fr;
+        grid-template-areas:
+          ". up ."
+          "left . right"
+          ". down .";
+        gap: 0.4rem;
+        margin: 0 0 1rem;
+      }
+
+      .packman-pad button,
+      .pad button {
+        border-radius: 0.8rem;
+        background: linear-gradient(180deg, #2c3768, #1b2344);
+        box-shadow: none;
+      }
+
+      #packman-up { grid-area: up; }
+      #packman-left { grid-area: left; }
+      #packman-right { grid-area: right; }
+      #packman-down { grid-area: down; }
+
+      @media (max-width: 640px), (pointer: coarse) {
+        .packman-pad {
+          display: grid;
+        }
+      }
+
+      .pad {
+        display: none;
+        grid-template-columns: 1fr 1fr 1fr;
+        gap: 0.5rem;
+        margin: 0 0 1rem;
+      }
+
+      @media (max-width: 640px), (pointer: coarse) {
+        .pad {
+          display: grid;
+        }
+      }
+    </style>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Press+Start+2P&amp;family=VT323&amp;display=swap" />
+    <style id="landing-neon-styles">
+
+      body:has(> main#app:not([class*="-mode"]) > #home-view:not([hidden])) {
+        --neon-display: "Press Start 2P", "Courier New", Courier, monospace;
+        --neon-terminal: "VT323", "Courier New", Courier, monospace;
+        min-height: 100vh;
+        min-height: 100svh;
+        padding: 0.75rem 0;
+        background:
+          radial-gradient(ellipse at 50% 12%, #48116f 0%, transparent 45%),
+          radial-gradient(ellipse at 0% 70%, #082d50 0%, transparent 42%),
+          radial-gradient(ellipse at 100% 65%, #480d44 0%, transparent 40%),
+          linear-gradient(180deg, #08051a 0%, #130827 52%, #090414 100%);
+        color: #f5efff;
+      }
+
+      body:has(> main#app:not([class*="-mode"]) > #home-view:not([hidden])) > .landing-backdrop {
+        display: block;
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+        pointer-events: none;
+        z-index: 0;
+        contain: strict;
+      }
+      body:has(> main#app:not([class*="-mode"]) > #home-view:not([hidden])) .landing-stars {
+        position: absolute;
+        inset: -800px 0 0;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='800' height='800'%3E%3Crect x='331' y='154' width='1' height='1' fill='%23e8ddff'/%3E%3Crect x='404' y='666' width='1' height='1' fill='%23e8ddff'/%3E%3Crect x='49' y='74' width='1' height='1' fill='%23e8ddff'/%3E%3Crect x='548' y='96' width='1' height='1' fill='%23e8ddff'/%3E%3Crect x='374' y='596' width='1' height='1' fill='%23e8ddff'/%3E%3Crect x='59' y='519' width='1' height='1' fill='%23e8ddff'/%3E%3Crect x='219' y='38' width='1' height='1' fill='%23e8ddff'/%3E%3Crect x='88' y='444' width='1' height='1' fill='%23e8ddff'/%3E%3Crect x='428' y='71' width='1' height='1' fill='%23e8ddff'/%3E%3Crect x='246' y='92' width='1' height='1' fill='%23e8ddff'/%3E%3Crect x='564' y='434' width='1' height='1' fill='%23e8ddff'/%3E%3Crect x='60' y='579' width='1' height='1' fill='%23e8ddff'/%3E%3Crect x='126' y='228' width='1' height='1' fill='%23e8ddff'/%3E%3Crect x='645' y='642' width='1' height='1' fill='%23e8ddff'/%3E%3Crect x='596' y='63' width='1' height='1' fill='%23e8ddff'/%3E%3Crect x='590' y='599' width='1' height='1' fill='%23e8ddff'/%3E%3Crect x='406' y='50' width='1' height='1' fill='%23e8ddff'/%3E%3Crect x='226' y='47' width='1' height='1' fill='%23e8ddff'/%3E%3Crect x='570' y='136' width='1' height='1' fill='%23e8ddff'/%3E%3Crect x='296' y='429' width='1' height='1' fill='%23e8ddff'/%3E%3Crect x='147' y='553' width='1' height='1' fill='%23e8ddff'/%3E%3Crect x='120' y='584' width='1' height='1' fill='%23e8ddff'/%3E%3Crect x='315' y='573' width='1' height='1' fill='%23e8ddff'/%3E%3Crect x='698' y='185' width='1' height='1' fill='%23e8ddff'/%3E%3Crect x='105' y='595' width='1' height='1' fill='%23e8ddff'/%3E%3Crect x='584' y='654' width='1' height='1' fill='%23e8ddff'/%3E%3Crect x='192' y='381' width='1' height='1' fill='%23e8ddff'/%3E%3Crect x='99' y='560' width='1' height='1' fill='%23e8ddff'/%3E%3Crect x='729' y='64' width='1' height='1' fill='%23e8ddff'/%3E%3Crect x='577' y='61' width='1' height='1' fill='%23e8ddff'/%3E%3Crect x='633' y='210' width='1' height='1' fill='%23e8ddff'/%3E%3Crect x='508' y='696' width='1' height='1' fill='%23e8ddff'/%3E%3Crect x='544' y='437' width='1' height='1' fill='%23e8ddff'/%3E%3Crect x='795' y='321' width='1' height='1' fill='%23e8ddff'/%3E%3Crect x='476' y='599' width='1' height='1' fill='%23e8ddff'/%3E%3Crect x='464' y='370' width='1' height='1' fill='%23e8ddff'/%3E%3Crect x='306' y='254' width='1' height='1' fill='%23e8ddff'/%3E%3Crect x='184' y='715' width='1' height='1' fill='%23e8ddff'/%3E%3Crect x='798' y='249' width='1' height='1' fill='%23e8ddff'/%3E%3Crect x='83' y='588' width='1' height='1' fill='%23e8ddff'/%3E%3Crect x='307' y='537' width='1' height='1' fill='%23e8ddff'/%3E%3Crect x='506' y='351' width='1' height='1' fill='%23e8ddff'/%3E%3Crect x='746' y='459' width='1' height='1' fill='%23e8ddff'/%3E%3Crect x='294' y='623' width='1' height='1' fill='%23e8ddff'/%3E%3Crect x='74' y='120' width='1' height='1' fill='%23e8ddff'/%3E%3Crect x='524' y='428' width='1' height='1' fill='%23e8ddff'/%3E%3Crect x='168' y='775' width='1' height='1' fill='%23e8ddff'/%3E%3Crect x='350' y='155' width='1' height='1' fill='%23e8ddff'/%3E%3Crect x='500' y='431' width='1' height='1' fill='%23e8ddff'/%3E%3Crect x='40' y='684' width='1' height='1' fill='%23e8ddff'/%3E%3Crect x='79' y='782' width='1' height='1' fill='%23e8ddff'/%3E%3Crect x='571' y='586' width='1' height='1' fill='%23e8ddff'/%3E%3Crect x='321' y='348' width='1' height='1' fill='%23e8ddff'/%3E%3Crect x='711' y='358' width='1' height='1' fill='%23e8ddff'/%3E%3Crect x='608' y='508' width='1' height='1' fill='%23e8ddff'/%3E%3Crect x='593' y='467' width='1' height='1' fill='%23e8ddff'/%3E%3Crect x='70' y='95' width='1' height='1' fill='%23e8ddff'/%3E%3Crect x='276' y='485' width='1' height='1' fill='%23e8ddff'/%3E%3Crect x='713' y='680' width='1' height='1' fill='%23e8ddff'/%3E%3Crect x='66' y='62' width='1' height='1' fill='%23e8ddff'/%3E%3Crect x='748' y='718' width='1' height='1' fill='%23e8ddff'/%3E%3Crect x='317' y='662' width='1' height='1' fill='%23e8ddff'/%3E%3Crect x='591' y='697' width='1' height='1' fill='%23e8ddff'/%3E%3Crect x='456' y='291' width='1' height='1' fill='%23e8ddff'/%3E%3Crect x='733' y='395' width='1' height='1' fill='%23e8ddff'/%3E%3Crect x='684' y='355' width='1' height='1' fill='%23e8ddff'/%3E%3Crect x='23' y='472' width='1' height='1' fill='%23e8ddff'/%3E%3Crect x='363' y='172' width='1' height='1' fill='%23e8ddff'/%3E%3Crect x='625' y='119' width='1' height='1' fill='%23e8ddff'/%3E%3Crect x='505' y='60' width='1' height='1' fill='%23e8ddff'/%3E%3Crect x='223' y='786' width='1' height='1' fill='%23e8ddff'/%3E%3Crect x='294' y='132' width='1' height='1' fill='%23e8ddff'/%3E%3Crect x='756' y='253' width='1' height='1' fill='%23e8ddff'/%3E%3Crect x='407' y='400' width='1' height='1' fill='%23e8ddff'/%3E%3Crect x='508' y='82' width='1' height='1' fill='%23e8ddff'/%3E%3Crect x='170' y='459' width='1' height='1' fill='%23e8ddff'/%3E%3Crect x='411' y='562' width='1' height='1' fill='%23e8ddff'/%3E%3Crect x='284' y='140' width='1' height='1' fill='%23e8ddff'/%3E%3Crect x='440' y='563' width='1' height='1' fill='%23e8ddff'/%3E%3Crect x='285' y='723' width='1' height='1' fill='%23e8ddff'/%3E%3Crect x='425' y='367' width='1' height='1' fill='%23e8ddff'/%3E%3Crect x='699' y='389' width='1' height='1' fill='%23e8ddff'/%3E%3Crect x='236' y='154' width='1' height='1' fill='%23e8ddff'/%3E%3Crect x='84' y='180' width='1' height='1' fill='%23e8ddff'/%3E%3Crect x='154' y='237' width='1' height='1' fill='%23e8ddff'/%3E%3C/svg%3E");
+        background-size: 800px 800px;
+        opacity: 0.7;
+      }
+      body:has(> main#app:not([class*="-mode"]) > #home-view:not([hidden])) .landing-stars-small {
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='800' height='800'%3E%3Crect x='674' y='238' width='2' height='2' fill='%23a8eaff'/%3E%3Crect x='12' y='496' width='2' height='2' fill='%23a8eaff'/%3E%3Crect x='603' y='186' width='2' height='2' fill='%23a8eaff'/%3E%3Crect x='269' y='288' width='2' height='2' fill='%23a8eaff'/%3E%3Crect x='4' y='149' width='2' height='2' fill='%23a8eaff'/%3E%3Crect x='429' y='547' width='2' height='2' fill='%23a8eaff'/%3E%3Crect x='378' y='624' width='2' height='2' fill='%23a8eaff'/%3E%3Crect x='579' y='326' width='2' height='2' fill='%23a8eaff'/%3E%3Crect x='128' y='707' width='2' height='2' fill='%23a8eaff'/%3E%3Crect x='527' y='632' width='2' height='2' fill='%23a8eaff'/%3E%3Crect x='670' y='692' width='2' height='2' fill='%23a8eaff'/%3E%3Crect x='757' y='55' width='2' height='2' fill='%23a8eaff'/%3E%3Crect x='467' y='798' width='2' height='2' fill='%23a8eaff'/%3E%3Crect x='696' y='572' width='2' height='2' fill='%23a8eaff'/%3E%3Crect x='401' y='407' width='2' height='2' fill='%23a8eaff'/%3E%3Crect x='408' y='403' width='2' height='2' fill='%23a8eaff'/%3E%3Crect x='106' y='493' width='2' height='2' fill='%23a8eaff'/%3E%3Crect x='649' y='410' width='2' height='2' fill='%23a8eaff'/%3E%3Crect x='63' y='195' width='2' height='2' fill='%23a8eaff'/%3E%3Crect x='68' y='213' width='2' height='2' fill='%23a8eaff'/%3E%3Crect x='451' y='166' width='2' height='2' fill='%23a8eaff'/%3E%3Crect x='112' y='348' width='2' height='2' fill='%23a8eaff'/%3E%3Crect x='615' y='53' width='2' height='2' fill='%23a8eaff'/%3E%3Crect x='104' y='0' width='2' height='2' fill='%23a8eaff'/%3E%3Crect x='580' y='154' width='2' height='2' fill='%23a8eaff'/%3E%3C/svg%3E");
+        animation: midnight-twinkle 5s ease-in-out infinite alternate;
+      }
+      body:has(> main#app:not([class*="-mode"]) > #home-view:not([hidden])) .landing-floor {
+        position: absolute;
+        left: 0; right: 0; bottom: 0;
+        height: 47%;
+        perspective: 260px;
+        perspective-origin: 50% 0;
+        overflow: hidden;
+        -webkit-mask-image: linear-gradient(to bottom, transparent, #000 22%, #000 100%);
+        mask-image: linear-gradient(to bottom, transparent, #000 22%, #000 100%);
+      }
+      body:has(> main#app:not([class*="-mode"]) > #home-view:not([hidden])) .landing-floor-plane {
+        position: absolute;
+        left: -50%; right: -50%;
+        top: 0; bottom: -20%;
+        overflow: hidden;
+        transform: rotateX(62deg);
+        transform-origin: 50% 0;
+      }
+      body:has(> main#app:not([class*="-mode"]) > #home-view:not([hidden])) .landing-floor-lines {
+        position: absolute;
+        inset: -80px 0 0;
+        background-image:
+          linear-gradient(90deg, rgba(255, 55, 206, 0.55) 1px, transparent 1px),
+          linear-gradient(0deg, rgba(174, 86, 255, 0.65) 1px, transparent 1px);
+        background-size: 80px 80px;
+        animation: midnight-grid 4s linear infinite;
+      }
+      body:has(> main#app:not([class*="-mode"]) > #home-view:not([hidden])) .landing-scanlines {
+        position: absolute;
+        inset: 0;
+        background:
+          repeating-linear-gradient(0deg, rgba(0,0,0,0.16) 0px, rgba(0,0,0,0.16) 1px, transparent 1px, transparent 4px),
+          radial-gradient(ellipse at center, transparent 55%, rgba(3,0,12,0.5) 100%);
+      }
+
+      main#app:not([class*="-mode"]):has(> #home-view:not([hidden])) {
+        position: relative;
+        z-index: 1;
+        width: min(76rem, calc(100% - 2rem));
+        padding: 0.8rem 1.5rem 1rem;
+        background: linear-gradient(180deg, rgba(22, 10, 48, 0.72), rgba(10, 6, 28, 0.55) 55%, rgba(12, 6, 30, 0.72));
+        border: 1px solid rgba(255, 91, 220, 0.42);
+        border-radius: 1.25rem;
+        box-shadow:
+          0 0 0 4px rgba(10, 4, 25, 0.65),
+          0 0 0 5px rgba(55, 229, 255, 0.22),
+          0 0 65px rgba(190, 40, 255, 0.2),
+          inset 0 1px 0 rgba(255,255,255,0.08);
+      }
+
+      main#app:not([class*="-mode"]):has(> #home-view:not([hidden])) #home-view .landing-status,
+      main#app:not([class*="-mode"]):has(> #home-view:not([hidden])) #home-view .landing-footer {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        font-family: var(--neon-terminal);
+        font-size: 1.3rem;
+        line-height: 1;
+        letter-spacing: 0.08em;
+        color: #72efff;
+      }
+      main#app:not([class*="-mode"]):has(> #home-view:not([hidden])) #home-view .landing-status {
+        padding: 0.15rem 0.1rem 0.7rem;
+        border-bottom: 1px solid rgba(104, 225, 255, 0.25);
+      }
+      main#app:not([class*="-mode"]):has(> #home-view:not([hidden])) #home-view .landing-status .landing-live {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+      }
+      main#app:not([class*="-mode"]):has(> #home-view:not([hidden])) #home-view .landing-live::before {
+        content: "";
+        width: 0.48rem;
+        height: 0.48rem;
+        background: #7dffb3;
+        box-shadow: 0 0 9px #7dffb3;
+      }
+      main#app:not([class*="-mode"]):has(> #home-view:not([hidden])) #home-view .landing-status span:last-child { color: #ff8ce3; }
+
+      main#app:not([class*="-mode"]):has(> #home-view:not([hidden])) #home-view .landing-hero {
+        position: relative;
+        isolation: isolate;
+        overflow: hidden;
+        padding: 1.35rem 0.5rem 1.15rem;
+      }
+      main#app:not([class*="-mode"]):has(> #home-view:not([hidden])) #home-view .landing-sun {
+        position: absolute;
+        z-index: -1;
+        top: -7.5rem;
+        left: 50%;
+        width: 27rem;
+        height: 27rem;
+        transform: translateX(-50%);
+        border-radius: 50%;
+        opacity: 0.28;
+        background: linear-gradient(180deg, #ffbd59 0%, #ff5d9e 48%, #ed35d0 72%, #9b3dff 100%);
+        -webkit-mask-image: linear-gradient(180deg, #000 0 53%, transparent 53% 55%, #000 55% 62%, transparent 62% 65%, #000 65% 71%, transparent 71% 75%, #000 75% 80%, transparent 80% 85%, #000 85% 89%, transparent 89% 100%);
+        mask-image: linear-gradient(180deg, #000 0 53%, transparent 53% 55%, #000 55% 62%, transparent 62% 65%, #000 65% 71%, transparent 71% 75%, #000 75% 80%, transparent 80% 85%, #000 85% 89%, transparent 89% 100%);
+        pointer-events: none;
+      }
+      main#app:not([class*="-mode"]):has(> #home-view:not([hidden])) #home-view .eyebrow {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.8rem;
+        margin: 0 0 1rem;
+        font-family: var(--neon-display);
+        font-size: 0.65rem;
+        line-height: 1.5;
+        letter-spacing: 0.2em;
+        color: #72efff;
+        text-shadow: 0 0 10px rgba(50, 235, 255, 0.7);
+      }
+      main#app:not([class*="-mode"]):has(> #home-view:not([hidden])) #home-view .eyebrow::before,
+      main#app:not([class*="-mode"]):has(> #home-view:not([hidden])) #home-view .eyebrow::after {
+        content: "";
+        width: clamp(1.5rem, 6vw, 4.5rem);
+        height: 2px;
+        background: linear-gradient(90deg, transparent, #3de5ff);
+      }
+      main#app:not([class*="-mode"]):has(> #home-view:not([hidden])) #home-view .eyebrow::after { transform: scaleX(-1); }
+
+      main#app:not([class*="-mode"]):has(> #home-view:not([hidden])) #home-view h1 {
+        margin: 0 auto 0.8rem;
+        padding: 0.08em 0.08em 0.14em;
+        font-family: var(--neon-display);
+        font-weight: 400;
+        font-size: clamp(2rem, 5.1vw, 4.5rem);
+        line-height: 1.18;
+        letter-spacing: -0.035em;
+        text-transform: uppercase;
+        text-shadow: none;
+        filter: drop-shadow(0 0 12px rgba(255, 50, 190, 0.55)) drop-shadow(0 0 30px rgba(160, 60, 255, 0.3));
+        animation: midnight-title 7s ease-in-out infinite;
+      }
+      main#app:not([class*="-mode"]):has(> #home-view:not([hidden])) #home-view h1 .landing-title-top {
+        display: block;
+        font-size: 0.64em;
+        line-height: 1.2;
+        letter-spacing: 0.06em;
+        margin-bottom: 0.18em;
+        color: #8af5ff;
+        text-shadow: 0 3px 0 #126c9d, 0 5px 0 #102d68, 0 0 18px rgba(55, 230, 255, 0.65);
+      }
+      main#app:not([class*="-mode"]):has(> #home-view:not([hidden])) #home-view h1 .landing-title-main {
+        display: block;
+        color: #ff9de8;
+        background: linear-gradient(100deg, #fff1a8 0%, #ffcf70 16%, #ff78cc 38%, #ff4fd8 52%, #c18bff 72%, #ff8cdb 88%, #fff1a8 100%);
+        background-size: 200% auto;
+        -webkit-background-clip: text;
+        background-clip: text;
+        -webkit-text-fill-color: transparent;
+        filter: drop-shadow(0 3px 0 #a51d9c) drop-shadow(0 6px 0 #42116f);
+      }
+
+      main#app:not([class*="-mode"]):has(> #home-view:not([hidden])) #home-view #room-title {
+        max-width: 46rem;
+        margin: 0 auto;
+        font-size: 1rem;
+        line-height: 1.55;
+        color: #e0d5f5;
+        text-shadow: 0 1px 5px #10061e;
+      }
+
+      main#app:not([class*="-mode"]):has(> #home-view:not([hidden])) #home-view .landing-coin {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.65rem;
+        margin: 1rem auto 0;
+        width: fit-content;
+        max-width: 100%;
+        padding: 0.55rem 1rem;
+        border: 1px solid rgba(255, 220, 105, 0.55);
+        border-radius: 0.3rem;
+        background: rgba(30, 18, 20, 0.78);
+        box-shadow: 0 0 18px rgba(255, 190, 60, 0.14), inset 0 0 12px rgba(255, 190, 60, 0.08);
+        color: #ffe27c;
+        font-family: var(--neon-display);
+        font-size: 0.68rem;
+        line-height: 1.5;
+        letter-spacing: 0.04em;
+      }
+      main#app:not([class*="-mode"]):has(> #home-view:not([hidden])) #home-view .landing-coin-icon {
+        flex: none;
+        width: 1.1rem;
+        height: 1.1rem;
+        border: 2px solid #fff0a8;
+        border-radius: 50%;
+        background: #f4b62e;
+        box-shadow: inset -2px -2px 0 #b96d0b, 0 0 8px rgba(255, 211, 87, 0.7);
+      }
+      main#app:not([class*="-mode"]):has(> #home-view:not([hidden])) #home-view .landing-coin-text { animation: midnight-coin 2.4s ease-in-out infinite; }
+
+      main#app:not([class*="-mode"]):has(> #home-view:not([hidden])) #home-view .landing-select {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+        margin-top: 0.25rem;
+        font-family: var(--neon-terminal);
+        color: #e6d8ff;
+        font-size: 1.4rem;
+        line-height: 1;
+        letter-spacing: 0.06em;
+      }
+      main#app:not([class*="-mode"]):has(> #home-view:not([hidden])) #home-view .landing-select::before {
+        content: "";
+        flex: 0 0 0.55rem;
+        height: 0.55rem;
+        background: #ff5fdb;
+        box-shadow: 0 0 10px #ff5fdb;
+      }
+      main#app:not([class*="-mode"]):has(> #home-view:not([hidden])) #home-view .landing-select::after {
+        content: "";
+        flex: 1;
+        height: 1px;
+        background: linear-gradient(90deg, rgba(255,95,219,0.6), rgba(65,225,255,0.08));
+      }
+
+      main#app:not([class*="-mode"]):has(> #home-view:not([hidden])) #home-view .game-grid {
+        grid-template-columns: repeat(12, minmax(0, 1fr));
+        gap: 1.15rem;
+        margin-top: 0.85rem;
+        counter-reset: cabinet;
+      }
+      main#app:not([class*="-mode"]):has(> #home-view:not([hidden])) #home-view .game-grid > .game-tile { grid-column: span 3; --neon: #3fe6ff; }
+      main#app:not([class*="-mode"]):has(> #home-view:not([hidden])) #home-view .game-grid > .game-tile:nth-child(n+5) { grid-column: span 4; }
+      main#app:not([class*="-mode"]):has(> #home-view:not([hidden])) #home-view #play-pong { --neon: #3fe6ff; }
+      main#app:not([class*="-mode"]):has(> #home-view:not([hidden])) #home-view #play-galaga { --neon: #ff62dc; }
+      main#app:not([class*="-mode"]):has(> #home-view:not([hidden])) #home-view #play-packman { --neon: #ffe15c; }
+      main#app:not([class*="-mode"]):has(> #home-view:not([hidden])) #home-view #play-centipede { --neon: #72f5a4; }
+      main#app:not([class*="-mode"]):has(> #home-view:not([hidden])) #home-view #play-asteroids { --neon: #ba9cff; }
+      main#app:not([class*="-mode"]):has(> #home-view:not([hidden])) #home-view #play-tetris { --neon: #ffab62; }
+      main#app:not([class*="-mode"]):has(> #home-view:not([hidden])) #home-view #play-blackjack { --neon: #ff779b; }
+
+      main#app:not([class*="-mode"]):has(> #home-view:not([hidden])) #home-view button.game-tile {
+        position: relative;
+        min-width: 0;
+        gap: 0;
+        padding: 0.45rem 0.55rem 0;
+        border: 1px solid color-mix(in srgb, var(--neon) 65%, transparent);
+        border-top: 3px solid var(--neon);
+        border-radius: 0.75rem 0.75rem 0.3rem 0.3rem;
+        background:
+          linear-gradient(90deg, rgba(255,255,255,0.05), transparent 12%, transparent 88%, rgba(255,255,255,0.04)),
+          linear-gradient(180deg, color-mix(in srgb, var(--neon) 13%, #17102e), #120b27 70%, #0c071c);
+        color: #f6efff;
+        box-shadow:
+          0 5px 0 color-mix(in srgb, var(--neon) 30%, #160c29),
+          0 8px 22px rgba(0,0,0,0.4),
+          inset 0 0 18px color-mix(in srgb, var(--neon) 7%, transparent);
+        text-align: left;
+        counter-increment: cabinet;
+        transition: transform 160ms ease, box-shadow 160ms ease, border-color 160ms ease;
+        -webkit-tap-highlight-color: transparent;
+      }
+      main#app:not([class*="-mode"]):has(> #home-view:not([hidden])) #home-view button.game-tile::before {
+        content: "CABINET " counter(cabinet, decimal-leading-zero);
+        display: block;
+        padding: 0.3rem 0.15rem 0.3rem;
+        font-family: var(--neon-terminal);
+        font-size: 1.05rem;
+        line-height: 1;
+        letter-spacing: 0.1em;
+        color: var(--neon);
+        text-shadow: 0 0 8px color-mix(in srgb, var(--neon) 50%, transparent);
+      }
+      main#app:not([class*="-mode"]):has(> #home-view:not([hidden])) #home-view .game-thumb {
+        position: relative;
+        aspect-ratio: 16 / 9;
+        flex: none;
+        border-radius: 0.35rem;
+        border: 2px solid #080511;
+        background: #070914;
+        box-shadow: 0 0 0 1px color-mix(in srgb, var(--neon) 35%, transparent), inset 0 0 15px #000;
+      }
+      main#app:not([class*="-mode"]):has(> #home-view:not([hidden])) #home-view .game-thumb::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background:
+          repeating-linear-gradient(0deg, rgba(0,0,0,0.2) 0 1px, transparent 1px 3px),
+          linear-gradient(120deg, rgba(255,255,255,0.1), transparent 35%);
+        pointer-events: none;
+      }
+      main#app:not([class*="-mode"]):has(> #home-view:not([hidden])) #home-view .game-thumb svg {
+        background: #070914;
+        filter: saturate(1.45) brightness(1.2);
+      }
+      main#app:not([class*="-mode"]):has(> #home-view:not([hidden])) #home-view .game-name {
+        display: flex;
+        align-items: center;
+        min-height: 2.8rem;
+        padding: 0.65rem 0.15rem 0.55rem;
+        font-family: var(--neon-display);
+        font-size: 0.85rem;
+        line-height: 1.35;
+        letter-spacing: 0;
+        text-transform: uppercase;
+        color: #fff;
+        text-shadow: 0 0 10px color-mix(in srgb, var(--neon) 70%, transparent);
+        overflow-wrap: anywhere;
+      }
+      main#app:not([class*="-mode"]):has(> #home-view:not([hidden])) #home-view button.game-tile::after {
+        content: "PLAY  ▶";
+        display: block;
+        margin: auto -0.55rem 0;
+        padding: 0.3rem 0.7rem;
+        border-top: 1px solid color-mix(in srgb, var(--neon) 30%, transparent);
+        background: color-mix(in srgb, var(--neon) 10%, #10091f);
+        color: var(--neon);
+        font-family: var(--neon-terminal);
+        font-size: 1.2rem;
+        line-height: 1.15;
+        letter-spacing: 0.1em;
+        text-align: right;
+      }
+
+      @media (hover: hover) and (pointer: fine) {
+        main#app:not([class*="-mode"]):has(> #home-view:not([hidden])) #home-view button.game-tile:hover {
+          filter: none;
+          border-color: var(--neon);
+          transform: translateY(-6px);
+          box-shadow:
+            0 5px 0 var(--neon),
+            0 0 20px color-mix(in srgb, var(--neon) 45%, transparent),
+            0 14px 30px rgba(0,0,0,0.5);
+        }
+        main#app:not([class*="-mode"]):has(> #home-view:not([hidden])) #home-view button.game-tile:hover::after {
+          background: var(--neon);
+          color: #10071d;
+        }
+      }
+      main#app:not([class*="-mode"]):has(> #home-view:not([hidden])) #home-view button.game-tile:focus-visible {
+        outline: 3px solid #fff;
+        outline-offset: 5px;
+      }
+      main#app:not([class*="-mode"]):has(> #home-view:not([hidden])) #home-view button.game-tile:active {
+        transform: translateY(1px);
+        box-shadow: 0 1px 0 var(--neon), 0 0 15px color-mix(in srgb, var(--neon) 40%, transparent);
+      }
+
+      main#app:not([class*="-mode"]):has(> #home-view:not([hidden])) #home-view .landing-footer {
+        margin-top: 1.6rem;
+        padding-top: 0.7rem;
+        border-top: 1px solid rgba(255,100,220,0.25);
+        color: #cbbce5;
+        font-size: 1.15rem;
+      }
+      main#app:not([class*="-mode"]):has(> #home-view:not([hidden])) #home-view .landing-footer span:last-child { color: #ffe27c; }
+
+      @keyframes midnight-grid {
+        from { transform: translateY(0); }
+        to { transform: translateY(80px); }
+      }
+      @keyframes midnight-twinkle {
+        from { opacity: 0.25; }
+        to { opacity: 0.9; }
+      }
+      @keyframes midnight-title {
+        0%, 43%, 46%, 48%, 100% { opacity: 1; }
+        44% { opacity: 0.78; }
+        47% { opacity: 0.88; }
+      }
+      @keyframes midnight-coin {
+        0%, 100% { opacity: 1; }
+        50% { opacity: 0.65; }
+      }
+
+      /* Bottom row: wide cabinets put the marquee and controls beside the screen. */
+      @media (min-width: 901px) {
+        main#app:not([class*="-mode"]):has(> #home-view:not([hidden])) #home-view .game-grid > button.game-tile:nth-child(n+5) {
+          display: grid;
+          grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+          grid-template-rows: auto auto;
+          column-gap: 0.8rem;
+          align-items: center;
+          padding: 0.65rem;
+        }
+        main#app:not([class*="-mode"]):has(> #home-view:not([hidden])) #home-view .game-grid > button.game-tile:nth-child(n+5)::before {
+          grid-column: 2;
+          grid-row: 1;
+          align-self: end;
+          padding-top: 0;
+        }
+        main#app:not([class*="-mode"]):has(> #home-view:not([hidden])) #home-view .game-grid > button.game-tile:nth-child(n+5) .game-thumb {
+          grid-column: 1;
+          grid-row: 1 / span 2;
+        }
+        main#app:not([class*="-mode"]):has(> #home-view:not([hidden])) #home-view .game-grid > button.game-tile:nth-child(n+5) .game-name {
+          grid-column: 2;
+          grid-row: 2;
+          align-self: start;
+          min-height: 0;
+          padding: 0.25rem 0.15rem 1.5rem;
+        }
+        main#app:not([class*="-mode"]):has(> #home-view:not([hidden])) #home-view .game-grid > button.game-tile:nth-child(n+5)::after {
+          grid-column: 2;
+          grid-row: 2;
+          align-self: end;
+          margin: 0;
+          padding: 0.05rem 0.35rem;
+          border-top: 0;
+          text-align: left;
+          width: fit-content;
+        }
+      }
+
+      @media (max-width: 900px) {
+        main#app:not([class*="-mode"]):has(> #home-view:not([hidden])) #home-view .game-grid {
+          grid-template-columns: repeat(6, minmax(0, 1fr));
+          gap: 1rem;
+        }
+        main#app:not([class*="-mode"]):has(> #home-view:not([hidden])) #home-view .game-grid > .game-tile,
+        main#app:not([class*="-mode"]):has(> #home-view:not([hidden])) #home-view .game-grid > .game-tile:nth-child(n+5) { grid-column: span 2; }
+        main#app:not([class*="-mode"]):has(> #home-view:not([hidden])) #home-view .game-grid > .game-tile:last-child { grid-column: 1 / -1; }
+        main#app:not([class*="-mode"]):has(> #home-view:not([hidden])) #home-view button.game-tile:last-child {
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          align-items: center;
+        }
+        main#app:not([class*="-mode"]):has(> #home-view:not([hidden])) #home-view .game-thumb { aspect-ratio: 16 / 10; }
+      }
+
+      @media (max-width: 640px) {
+        body:has(> main#app:not([class*="-mode"]) > #home-view:not([hidden])) { padding: 0.75rem 0; }
+        main#app:not([class*="-mode"]):has(> #home-view:not([hidden])) {
+          width: calc(100% - 1.25rem);
+          padding: 0.8rem 0.75rem 0.9rem;
+          border-radius: 0.85rem;
+        }
+        main#app:not([class*="-mode"]):has(> #home-view:not([hidden])) #home-view .landing-status { font-size: 1.05rem; padding-bottom: 0.55rem; }
+        main#app:not([class*="-mode"]):has(> #home-view:not([hidden])) #home-view .landing-hero { padding: 1.2rem 0 1rem; }
+        main#app:not([class*="-mode"]):has(> #home-view:not([hidden])) #home-view .landing-sun {
+          width: 20rem;
+          height: 20rem;
+          top: -9rem;
+        }
+        main#app:not([class*="-mode"]):has(> #home-view:not([hidden])) #home-view .eyebrow { font-size: 0.55rem; margin-bottom: 0.9rem; }
+        main#app:not([class*="-mode"]):has(> #home-view:not([hidden])) #home-view h1 { font-size: clamp(1.35rem, 6.3vw, 2.6rem); }
+        main#app:not([class*="-mode"]):has(> #home-view:not([hidden])) #home-view h1 .landing-title-top { font-size: 0.7em; }
+        main#app:not([class*="-mode"]):has(> #home-view:not([hidden])) #home-view #room-title { font-size: 0.9rem; line-height: 1.5; }
+        main#app:not([class*="-mode"]):has(> #home-view:not([hidden])) #home-view .landing-coin {
+          font-size: 0.55rem;
+          padding: 0.5rem 0.7rem;
+          gap: 0.45rem;
+        }
+        main#app:not([class*="-mode"]):has(> #home-view:not([hidden])) #home-view .landing-select { font-size: 1.2rem; }
+        main#app:not([class*="-mode"]):has(> #home-view:not([hidden])) #home-view .game-grid {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          gap: 0.9rem 0.7rem;
+        }
+        main#app:not([class*="-mode"]):has(> #home-view:not([hidden])) #home-view .game-grid > .game-tile,
+        main#app:not([class*="-mode"]):has(> #home-view:not([hidden])) #home-view .game-grid > .game-tile:nth-child(n+5) { grid-column: auto; }
+        main#app:not([class*="-mode"]):has(> #home-view:not([hidden])) #home-view .game-grid > .game-tile:last-child { grid-column: 1 / -1; }
+        main#app:not([class*="-mode"]):has(> #home-view:not([hidden])) #home-view button.game-tile {
+          padding: 0.35rem 0.4rem 0;
+          border-radius: 0.55rem 0.55rem 0.25rem 0.25rem;
+        }
+        main#app:not([class*="-mode"]):has(> #home-view:not([hidden])) #home-view button.game-tile::before { font-size: 0.95rem; padding-top: 0.2rem; }
+        main#app:not([class*="-mode"]):has(> #home-view:not([hidden])) #home-view .game-thumb { aspect-ratio: 4 / 3; }
+        main#app:not([class*="-mode"]):has(> #home-view:not([hidden])) #home-view .game-name {
+          font-size: clamp(0.57rem, 2.65vw, 0.72rem);
+          min-height: 2.3rem;
+          padding: 0.5rem 0.1rem;
+        }
+        main#app:not([class*="-mode"]):has(> #home-view:not([hidden])) #home-view button.game-tile::after {
+          margin-left: -0.4rem;
+          margin-right: -0.4rem;
+          padding-left: 0.5rem;
+          padding-right: 0.5rem;
+          font-size: 1.05rem;
+        }
+        main#app:not([class*="-mode"]):has(> #home-view:not([hidden])) #home-view .game-grid > button.game-tile:last-child {
+          display: grid;
+          grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+          column-gap: 0.7rem;
+          padding: 0.5rem;
+        }
+        main#app:not([class*="-mode"]):has(> #home-view:not([hidden])) #home-view .game-grid > button.game-tile:last-child::before {
+          grid-column: 2; grid-row: 1; padding: 0; align-self: end;
+        }
+        main#app:not([class*="-mode"]):has(> #home-view:not([hidden])) #home-view .game-grid > button.game-tile:last-child .game-thumb {
+          grid-column: 1; grid-row: 1 / span 2; aspect-ratio: 4 / 3;
+        }
+        main#app:not([class*="-mode"]):has(> #home-view:not([hidden])) #home-view .game-grid > button.game-tile:last-child .game-name {
+          grid-column: 2; grid-row: 2; align-self: start;
+          min-height: 0; padding: 0.25rem 0.1rem 1.6rem;
+        }
+        main#app:not([class*="-mode"]):has(> #home-view:not([hidden])) #home-view .game-grid > button.game-tile:last-child::after {
+          grid-column: 2; grid-row: 2; align-self: end;
+          margin: 0; padding: 0.05rem 0.35rem; border: 0;
+          width: fit-content;
+        }
+        main#app:not([class*="-mode"]):has(> #home-view:not([hidden])) #home-view .landing-footer {
+          margin-top: 1.2rem;
+          flex-direction: column;
+          gap: 0.3rem;
+          font-size: 1.05rem;
+        }
+      }
+
+      @media (min-width: 641px) and (max-width: 900px) {
+        main#app:not([class*="-mode"]):has(> #home-view:not([hidden])) #home-view .game-grid > button.game-tile:last-child {
+          column-gap: 1rem;
+          padding: 0.6rem;
+        }
+        main#app:not([class*="-mode"]):has(> #home-view:not([hidden])) #home-view .game-grid > button.game-tile:last-child::before {
+          grid-column: 2; grid-row: 1; align-self: end;
+        }
+        main#app:not([class*="-mode"]):has(> #home-view:not([hidden])) #home-view .game-grid > button.game-tile:last-child .game-thumb {
+          grid-column: 1; grid-row: 1 / span 2; aspect-ratio: 16 / 7;
+        }
+        main#app:not([class*="-mode"]):has(> #home-view:not([hidden])) #home-view .game-grid > button.game-tile:last-child .game-name {
+          grid-column: 2; grid-row: 2; align-self: start;
+          min-height: 0; padding: 0.25rem 0.15rem 1.6rem;
+        }
+        main#app:not([class*="-mode"]):has(> #home-view:not([hidden])) #home-view .game-grid > button.game-tile:last-child::after {
+          grid-column: 2; grid-row: 2; align-self: end;
+          margin: 0; padding: 0.05rem 0.35rem; border: 0; width: fit-content;
+        }
+      }
+
+
+      main#app:not([class*="-mode"]):has(> #home-view:not([hidden])) #home-view #room-title {
+        max-width: 58rem;
+        text-wrap: balance;
+      }
+      main#app:not([class*="-mode"]):has(> #home-view:not([hidden])) #home-view #play-pong .game-thumb, main#app:not([class*="-mode"]):has(> #home-view:not([hidden])) #home-view #play-pong .game-thumb svg { background: #10182c; }
+      main#app:not([class*="-mode"]):has(> #home-view:not([hidden])) #home-view #play-galaga .game-thumb, main#app:not([class*="-mode"]):has(> #home-view:not([hidden])) #home-view #play-galaga .game-thumb svg { background: #070814; }
+      main#app:not([class*="-mode"]):has(> #home-view:not([hidden])) #home-view #play-packman .game-thumb, main#app:not([class*="-mode"]):has(> #home-view:not([hidden])) #home-view #play-packman .game-thumb svg { background: #050510; }
+      main#app:not([class*="-mode"]):has(> #home-view:not([hidden])) #home-view #play-centipede .game-thumb, main#app:not([class*="-mode"]):has(> #home-view:not([hidden])) #home-view #play-centipede .game-thumb svg { background: #07140c; }
+      main#app:not([class*="-mode"]):has(> #home-view:not([hidden])) #home-view #play-asteroids .game-thumb, main#app:not([class*="-mode"]):has(> #home-view:not([hidden])) #home-view #play-asteroids .game-thumb svg { background: #05070f; }
+      main#app:not([class*="-mode"]):has(> #home-view:not([hidden])) #home-view #play-tetris .game-thumb, main#app:not([class*="-mode"]):has(> #home-view:not([hidden])) #home-view #play-tetris .game-thumb svg { background: #080914; }
+      main#app:not([class*="-mode"]):has(> #home-view:not([hidden])) #home-view #play-blackjack .game-thumb, main#app:not([class*="-mode"]):has(> #home-view:not([hidden])) #home-view #play-blackjack .game-thumb svg { background: #0c3d2c; }
+
+      @media (max-width: 640px) {
+        main#app:not([class*="-mode"]):has(> #home-view:not([hidden])) #home-view .landing-status {
+          font-size: 1rem;
+          letter-spacing: 0;
+          gap: 0.4rem;
+        }
+        main#app:not([class*="-mode"]):has(> #home-view:not([hidden])) #home-view .landing-status span { white-space: nowrap; }
+        main#app:not([class*="-mode"]):has(> #home-view:not([hidden])) #home-view .landing-hero { padding-top: 1.2rem; }
+        main#app:not([class*="-mode"]):has(> #home-view:not([hidden])) #home-view .landing-sun {
+          top: 0.4rem;
+          width: 18rem;
+          height: 18rem;
+          opacity: 0.2;
+          -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 18%, #000 53%, transparent 53% 56%, #000 56% 63%, transparent 63% 66%, #000 66% 72%, transparent 72%);
+          mask-image: linear-gradient(180deg, transparent 0, #000 18%, #000 53%, transparent 53% 56%, #000 56% 63%, transparent 63% 66%, #000 66% 72%, transparent 72%);
+        }
+        main#app:not([class*="-mode"]):has(> #home-view:not([hidden])) #home-view .landing-footer { text-wrap: balance; }
+      }
+      @media (max-width: 380px) {
+        main#app:not([class*="-mode"]):has(> #home-view:not([hidden])) #home-view .landing-status > span:last-child { display: none; }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        body:has(> main#app:not([class*="-mode"]) > #home-view:not([hidden])) > .landing-backdrop,
+        body:has(> main#app:not([class*="-mode"]) > #home-view:not([hidden])) > .landing-backdrop *,
+        main#app:not([class*="-mode"]):has(> #home-view:not([hidden])) #home-view,
+        main#app:not([class*="-mode"]):has(> #home-view:not([hidden])) #home-view *,
+        main#app:not([class*="-mode"]):has(> #home-view:not([hidden])) #home-view *::before,
+        main#app:not([class*="-mode"]):has(> #home-view:not([hidden])) #home-view *::after {
+          animation: none !important;
+          transition: none !important;
+        }
+        main#app:not([class*="-mode"]):has(> #home-view:not([hidden])) #home-view button.game-tile:hover,
+        main#app:not([class*="-mode"]):has(> #home-view:not([hidden])) #home-view button.game-tile:active { transform: none; }
+      }
+
+      @media (forced-colors: active) {
+        body:has(> main#app:not([class*="-mode"]) > #home-view:not([hidden])) > .landing-backdrop { display: none; }
+        main#app:not([class*="-mode"]):has(> #home-view:not([hidden])) #home-view .landing-sun { display: none; }
+        main#app:not([class*="-mode"]):has(> #home-view:not([hidden])) #home-view h1 { filter: none; }
+        main#app:not([class*="-mode"]):has(> #home-view:not([hidden])) #home-view h1 .landing-title-main {
+          background: none;
+          -webkit-text-fill-color: currentColor;
+          filter: none;
+        }
+        main#app:not([class*="-mode"]):has(> #home-view:not([hidden])) #home-view button.game-tile { border: 2px solid ButtonText; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="landing-backdrop" aria-hidden="true" hidden>
+      <div class="landing-stars"></div>
+      <div class="landing-stars landing-stars-small"></div>
+      <div class="landing-floor"><div class="landing-floor-plane"><div class="landing-floor-lines"></div></div></div>
+      <div class="landing-scanlines"></div>
+    </div>
+    <main id="app">
+      <section id="home-view">
+        <div class="landing-status" aria-hidden="true">
+          <span class="landing-live">OPEN PAST MIDNIGHT</span>
+          <span>7 CABINETS ONLINE</span>
+        </div>
+        <div class="landing-hero">
+          <div class="landing-sun" aria-hidden="true"></div>
+          <p class="eyebrow">Game floor</p>
+          <h1><span class="landing-title-top">The Midnight</span> <span class="landing-title-main">Arcade Room</span></h1>
+          <p id="room-title">A dim back room of glowing cabinets, humming speakers, and a blackjack table in the corner. Pick a tile to start.</p>
+          <p class="landing-coin"><span class="landing-coin-icon" aria-hidden="true"></span><span class="landing-coin-text">INSERT COIN &mdash; PRESS START</span></p>
+        </div>
+        <div class="landing-select">CHOOSE YOUR CABINET</div>
+        <div class="game-grid">
+          <button type="button" class="game-tile" id="play-pong" aria-label="Play Pong">
+            <span class="game-thumb" aria-hidden="true">
+              <svg viewBox="0 0 160 120">
+                <rect width="160" height="120" fill="#10182c"/>
+                <line x1="80" y1="8" x2="80" y2="112" stroke="#3d4d78" stroke-width="2" stroke-dasharray="6 8"/>
+                <rect x="12" y="38" width="8" height="36" rx="2" fill="#eef3ff"/>
+                <rect x="140" y="52" width="8" height="36" rx="2" fill="#9db0ff"/>
+                <circle cx="78" cy="58" r="5" fill="#8dffd2"/>
+              </svg>
+            </span>
+            <span class="game-name">Pong</span>
+          </button>
+          <button type="button" class="game-tile" id="play-galaga" aria-label="Play Galaga">
+            <span class="game-thumb" aria-hidden="true">
+              <svg viewBox="0 0 160 120">
+                <rect width="160" height="120" fill="#070814"/>
+                <circle cx="22" cy="18" r="1.2" fill="#d7e2ff"/>
+                <circle cx="58" cy="12" r="1" fill="#d7e2ff"/>
+                <circle cx="96" cy="22" r="1.3" fill="#d7e2ff"/>
+                <circle cx="132" cy="14" r="1" fill="#d7e2ff"/>
+                <circle cx="40" cy="40" r="1" fill="#9aa8d8"/>
+                <circle cx="118" cy="36" r="1.1" fill="#9aa8d8"/>
+                <polygon points="48,28 56,40 40,40" fill="#ff6b9a"/>
+                <polygon points="80,22 88,34 72,34" fill="#ffd166"/>
+                <polygon points="112,28 120,40 104,40" fill="#7dffb3"/>
+                <polygon points="80,96 92,112 68,112" fill="#8ea2ff"/>
+                <rect x="78" y="78" width="4" height="12" fill="#8dffd2"/>
+              </svg>
+            </span>
+            <span class="game-name">Galaga</span>
+          </button>
+          <button type="button" class="game-tile" id="play-packman" aria-label="Play Packman">
+            <span class="game-thumb" aria-hidden="true">
+              <svg viewBox="0 0 160 120">
+                <rect width="160" height="120" fill="#050510"/>
+                <path d="M16 20 H70 V36 H16 Z M90 20 H144 V36 H90 Z M16 84 H70 V100 H16 Z M90 84 H144 V100 H90 Z" fill="#1d4ed8"/>
+                <circle cx="48" cy="60" r="3" fill="#f6d58a"/>
+                <circle cx="64" cy="60" r="3" fill="#f6d58a"/>
+                <circle cx="112" cy="60" r="3" fill="#f6d58a"/>
+                <circle cx="128" cy="60" r="3" fill="#f6d58a"/>
+                <circle cx="80" cy="60" r="14" fill="#ffe14a"/>
+                <polygon points="80,60 96,52 96,68" fill="#050510"/>
+                <circle cx="76" cy="54" r="2.2" fill="#050510"/>
+                <path d="M118 48 Q128 36 138 48 V70 H118 Z" fill="#ff6b9a"/>
+                <circle cx="124" cy="52" r="2.4" fill="#fff"/>
+                <circle cx="132" cy="52" r="2.4" fill="#fff"/>
+              </svg>
+            </span>
+            <span class="game-name">Packman</span>
+          </button>
+          <button type="button" class="game-tile" id="play-centipede" aria-label="Play Centipede">
+            <span class="game-thumb" aria-hidden="true">
+              <svg viewBox="0 0 160 120">
+                <rect width="160" height="120" fill="#07140c"/>
+                <circle cx="28" cy="34" r="8" fill="#c45c2a"/>
+                <rect x="24" y="40" width="8" height="10" fill="#8a3d1c"/>
+                <circle cx="62" cy="78" r="8" fill="#c45c2a"/>
+                <rect x="58" y="84" width="8" height="10" fill="#8a3d1c"/>
+                <circle cx="118" cy="48" r="8" fill="#c45c2a"/>
+                <rect x="114" y="54" width="8" height="10" fill="#8a3d1c"/>
+                <circle cx="36" cy="22" r="7" fill="#7dffb3"/>
+                <circle cx="52" cy="28" r="7" fill="#5be39a"/>
+                <circle cx="68" cy="34" r="7" fill="#7dffb3"/>
+                <circle cx="84" cy="40" r="7" fill="#5be39a"/>
+                <circle cx="100" cy="46" r="7" fill="#7dffb3"/>
+                <circle cx="116" cy="52" r="7" fill="#ffd166"/>
+                <polygon points="80,108 88,96 72,96" fill="#9dffd4"/>
+              </svg>
+            </span>
+            <span class="game-name">Centipede</span>
+          </button>
+          <button type="button" class="game-tile" id="play-asteroids" aria-label="Play Asteroids">
+            <span class="game-thumb" aria-hidden="true">
+              <svg viewBox="0 0 160 120">
+                <rect width="160" height="120" fill="#05070f"/>
+                <polygon points="28,28 42,22 50,36 38,48 22,40" fill="none" stroke="#c9d4ff" stroke-width="2"/>
+                <polygon points="112,24 132,30 128,48 108,50 102,34" fill="none" stroke="#c9d4ff" stroke-width="2"/>
+                <polygon points="118,78 138,86 130,104 110,100 106,86" fill="none" stroke="#c9d4ff" stroke-width="2"/>
+                <polygon points="72,52 86,78 58,78" fill="none" stroke="#8dffd2" stroke-width="2"/>
+                <circle cx="96" cy="58" r="2" fill="#8dffd2"/>
+              </svg>
+            </span>
+            <span class="game-name">Asteroids</span>
+          </button>
+          <button type="button" class="game-tile" id="play-tetris" aria-label="Play Tetris">
+            <span class="game-thumb" aria-hidden="true">
+              <svg viewBox="0 0 160 120">
+                <rect width="160" height="120" fill="#080914"/>
+                <rect x="46" y="10" width="68" height="100" fill="#0c1020" stroke="#3d4d78"/>
+                <rect x="50" y="86" width="16" height="16" fill="#5ad0ff"/>
+                <rect x="66" y="86" width="16" height="16" fill="#5ad0ff"/>
+                <rect x="82" y="86" width="16" height="16" fill="#ff6b9a"/>
+                <rect x="50" y="70" width="16" height="16" fill="#ffe14a"/>
+                <rect x="66" y="70" width="16" height="16" fill="#ffe14a"/>
+                <rect x="82" y="70" width="16" height="16" fill="#7dffb3"/>
+                <rect x="82" y="54" width="16" height="16" fill="#7dffb3"/>
+                <rect x="66" y="22" width="16" height="16" fill="#b48cff"/>
+                <rect x="50" y="38" width="16" height="16" fill="#b48cff"/>
+                <rect x="66" y="38" width="16" height="16" fill="#b48cff"/>
+                <rect x="82" y="38" width="16" height="16" fill="#b48cff"/>
+              </svg>
+            </span>
+            <span class="game-name">Tetris</span>
+          </button>
+          <button type="button" class="game-tile" id="play-blackjack" aria-label="Play Blackjack">
+            <span class="game-thumb" aria-hidden="true">
+              <svg viewBox="0 0 160 120">
+                <rect width="160" height="120" fill="#0c3d2c"/>
+                <rect x="28" y="28" width="34" height="48" rx="4" fill="#f7f4ea"/>
+                <text x="45" y="58" text-anchor="middle" font-size="18" font-family="Trebuchet MS, sans-serif" fill="#1a1d2b">A</text>
+                <rect x="70" y="22" width="34" height="48" rx="4" fill="#f7f4ea"/>
+                <text x="87" y="52" text-anchor="middle" font-size="18" font-family="Trebuchet MS, sans-serif" fill="#c62828">K</text>
+                <circle cx="118" cy="78" r="14" fill="#d4a017" stroke="#f3d27a" stroke-width="3"/>
+                <circle cx="118" cy="78" r="7" fill="none" stroke="#8a6410" stroke-width="2"/>
+                <circle cx="42" cy="90" r="10" fill="#c9d4ff"/>
+                <circle cx="62" cy="94" r="10" fill="#ff8fb3"/>
+              </svg>
+            </span>
+            <span class="game-name">Blackjack</span>
+          </button>
+        </div>
+        <div class="landing-footer" aria-hidden="true">
+          <span>THE NIGHT IS YOUNG &middot; TAKE YOUR SHOT AT THE HIGH SCORE</span>
+          <span>CREDITS: &infin; &nbsp; FREE PLAY</span>
+        </div>
+      </section>
+
+      <section id="pong-view" hidden>
+        <h1>Pong</h1>
+        <p id="pong-score">You 0 · CPU 0</p>
+        <canvas id="pong-canvas" width="640" height="400" aria-label="Pong game"></canvas>
+        <label class="difficulty" for="pong-difficulty">
+          Difficulty
+          <input id="pong-difficulty" type="range" min="1" max="3" step="1" value="2" />
+          <span id="pong-difficulty-label">Normal</span>
+        </label>
+        <p class="hint" id="pong-hint">Move the mouse or press W/S to start. First to 5 wins.</p>
+        <div class="actions">
+          <button type="button" id="back-home" class="secondary">Back</button>
+        </div>
+      </section>
+
+      <section id="galaga-view" hidden>
+        <h1>Galaga</h1>
+        <div class="galaga-hud">
+          <span id="galaga-score">SCORE 0</span>
+          <span id="galaga-lives">LIVES 3</span>
+        </div>
+        <canvas id="galaga-canvas" width="420" height="640" aria-label="Galaga game"></canvas>
+        <label class="difficulty" for="galaga-difficulty">
+          Difficulty
+          <input id="galaga-difficulty" type="range" min="1" max="3" step="1" value="2" />
+          <span id="galaga-difficulty-label">Normal</span>
+        </label>
+        <p class="hint" id="galaga-hint">Move with A/D or arrows. Space fires.</p>
+        <div class="pad">
+          <button type="button" id="galaga-left">Left</button>
+          <button type="button" id="galaga-fire">Fire</button>
+          <button type="button" id="galaga-right">Right</button>
+        </div>
+        <div class="actions">
+          <button type="button" id="galaga-back" class="secondary">Back</button>
+        </div>
+      </section>
+
+      <section id="packman-view" hidden>
+        <h1>Packman</h1>
+        <div class="packman-hud">
+          <span id="packman-score">SCORE 0</span>
+          <span id="packman-lives">LIVES 3</span>
+        </div>
+        <canvas id="packman-canvas" width="360" height="360" aria-label="Packman game"></canvas>
+        <label class="difficulty" for="packman-difficulty">
+          Difficulty
+          <input id="packman-difficulty" type="range" min="1" max="3" step="1" value="2" />
+          <span id="packman-difficulty-label">Normal</span>
+        </label>
+        <p class="hint" id="packman-hint">Move with arrows or WASD. Eat every dot.</p>
+        <div class="packman-pad">
+          <button type="button" id="packman-up">Up</button>
+          <button type="button" id="packman-left">Left</button>
+          <button type="button" id="packman-right">Right</button>
+          <button type="button" id="packman-down">Down</button>
+        </div>
+        <div class="actions">
+          <button type="button" id="packman-back" class="secondary">Back</button>
+        </div>
+      </section>
+
+      <section id="centipede-view" hidden>
+        <h1>Centipede</h1>
+        <div class="centipede-hud">
+          <span id="centipede-score">SCORE 0</span>
+          <span id="centipede-lives">LIVES 3</span>
+        </div>
+        <canvas id="centipede-canvas" width="480" height="512" aria-label="Centipede game"></canvas>
+        <label class="difficulty" for="centipede-difficulty">
+          Difficulty
+          <input id="centipede-difficulty" type="range" min="1" max="3" step="1" value="2" />
+          <span id="centipede-difficulty-label">Normal</span>
+        </label>
+        <p class="hint" id="centipede-hint">Move with arrows or WASD. Space fires.</p>
+        <div class="pad">
+          <button type="button" id="centipede-left">Left</button>
+          <button type="button" id="centipede-fire">Fire</button>
+          <button type="button" id="centipede-right">Right</button>
+        </div>
+        <div class="actions">
+          <button type="button" id="centipede-back" class="secondary">Back</button>
+        </div>
+      </section>
+
+      <section id="asteroids-view" hidden>
+        <h1>Asteroids</h1>
+        <div class="asteroids-hud">
+          <span id="asteroids-score">SCORE 0</span>
+          <span id="asteroids-lives">LIVES 3</span>
+        </div>
+        <canvas id="asteroids-canvas" width="480" height="480" aria-label="Asteroids game"></canvas>
+        <label class="difficulty" for="asteroids-difficulty">
+          Difficulty
+          <input id="asteroids-difficulty" type="range" min="1" max="3" step="1" value="2" />
+          <span id="asteroids-difficulty-label">Normal</span>
+        </label>
+        <p class="hint" id="asteroids-hint">Rotate with A/D or arrows. Up thrusts. Space fires.</p>
+        <div class="asteroids-pad">
+          <button type="button" id="asteroids-left">Left</button>
+          <button type="button" id="asteroids-right">Right</button>
+          <button type="button" id="asteroids-thrust">Thrust</button>
+          <button type="button" id="asteroids-fire">Fire</button>
+        </div>
+        <div class="actions">
+          <button type="button" id="asteroids-back" class="secondary">Back</button>
+        </div>
+      </section>
+
+      <section id="tetris-view" hidden>
+        <h1>Tetris</h1>
+        <div class="tetris-hud">
+          <span id="tetris-score">SCORE 0</span>
+          <span id="tetris-lines">LINES 0</span>
+        </div>
+        <canvas id="tetris-canvas" width="320" height="488" aria-label="Tetris game"></canvas>
+        <label class="difficulty" for="tetris-difficulty">
+          Difficulty
+          <input id="tetris-difficulty" type="range" min="1" max="3" step="1" value="2" />
+          <span id="tetris-difficulty-label">Normal</span>
+        </label>
+        <p class="hint" id="tetris-hint">Move with arrows. Up rotates. Space drops.</p>
+        <div class="tetris-pad">
+          <button type="button" id="tetris-left">Left</button>
+          <button type="button" id="tetris-right">Right</button>
+          <button type="button" id="tetris-rotate">Rotate</button>
+          <button type="button" id="tetris-down">Down</button>
+        </div>
+        <div class="actions">
+          <button type="button" id="tetris-back" class="secondary">Back</button>
+        </div>
+      </section>
+
+      <section id="blackjack-view" hidden>
+        <h1>Blackjack</h1>
+        <p class="hint" id="blackjack-hint">Fake chips only. Several players can sit against the house.</p>
+        <label class="difficulty" for="blackjack-difficulty">
+          Difficulty
+          <input id="blackjack-difficulty" type="range" min="1" max="3" step="1" value="2" />
+          <span id="blackjack-difficulty-label">Normal</span>
+        </label>
+        <div id="blackjack-setup">
+          <p>How many players at the table?</p>
+          <div class="actions" id="blackjack-count">
+            <button type="button" data-count="1">1 player</button>
+            <button type="button" data-count="2">2 players</button>
+            <button type="button" data-count="3">3 players</button>
+            <button type="button" data-count="4">4 players</button>
+          </div>
+        </div>
+        <div id="blackjack-table" hidden>
+          <div class="bj-felt">
+            <p class="bj-label">House</p>
+            <div class="bj-hand" id="blackjack-dealer"></div>
+            <p class="bj-meta" id="blackjack-dealer-meta">Waiting for bets</p>
+            <div class="bj-players" id="blackjack-players"></div>
+          </div>
+          <div class="bj-controls" id="blackjack-controls"></div>
+        </div>
+        <div class="actions">
+          <button type="button" id="blackjack-new" class="secondary" hidden>New table</button>
+          <button type="button" id="blackjack-back" class="secondary">Back</button>
+        </div>
+      </section>
+    </main>
+    <script>
+      const appEl = document.getElementById("app");
+      const homeView = document.getElementById("home-view");
+      const pongView = document.getElementById("pong-view");
+      const galagaView = document.getElementById("galaga-view");
+      const packmanView = document.getElementById("packman-view");
+      const centipedeView = document.getElementById("centipede-view");
+      const asteroidsView = document.getElementById("asteroids-view");
+      const tetrisView = document.getElementById("tetris-view");
+      const blackjackView = document.getElementById("blackjack-view");
+      const playPongBtn = document.getElementById("play-pong");
+      const playGalagaBtn = document.getElementById("play-galaga");
+      const playPackmanBtn = document.getElementById("play-packman");
+      const playCentipedeBtn = document.getElementById("play-centipede");
+      const playAsteroidsBtn = document.getElementById("play-asteroids");
+      const playTetrisBtn = document.getElementById("play-tetris");
+      const playBlackjackBtn = document.getElementById("play-blackjack");
+      const backHomeBtn = document.getElementById("back-home");
+      const galagaBackBtn = document.getElementById("galaga-back");
+      const packmanBackBtn = document.getElementById("packman-back");
+      const centipedeBackBtn = document.getElementById("centipede-back");
+      const asteroidsBackBtn = document.getElementById("asteroids-back");
+      const tetrisBackBtn = document.getElementById("tetris-back");
+      const blackjackBackBtn = document.getElementById("blackjack-back");
+      const blackjackNewBtn = document.getElementById("blackjack-new");
+      const blackjackSetupEl = document.getElementById("blackjack-setup");
+      const blackjackTableEl = document.getElementById("blackjack-table");
+      const blackjackHintEl = document.getElementById("blackjack-hint");
+      const blackjackDealerEl = document.getElementById("blackjack-dealer");
+      const blackjackDealerMetaEl = document.getElementById("blackjack-dealer-meta");
+      const blackjackPlayersEl = document.getElementById("blackjack-players");
+      const blackjackControlsEl = document.getElementById("blackjack-controls");
+      const blackjackCountEl = document.getElementById("blackjack-count");
+      const packmanDifficultyEl = document.getElementById("packman-difficulty");
+      const packmanDifficultyLabel = document.getElementById("packman-difficulty-label");
+      const pongDifficultyEl = document.getElementById("pong-difficulty");
+      const pongDifficultyLabel = document.getElementById("pong-difficulty-label");
+      const galagaDifficultyEl = document.getElementById("galaga-difficulty");
+      const galagaDifficultyLabel = document.getElementById("galaga-difficulty-label");
+      const centipedeDifficultyEl = document.getElementById("centipede-difficulty");
+      const centipedeDifficultyLabel = document.getElementById("centipede-difficulty-label");
+      const asteroidsDifficultyEl = document.getElementById("asteroids-difficulty");
+      const asteroidsDifficultyLabel = document.getElementById("asteroids-difficulty-label");
+      const tetrisDifficultyEl = document.getElementById("tetris-difficulty");
+      const tetrisDifficultyLabel = document.getElementById("tetris-difficulty-label");
+      const blackjackDifficultyEl = document.getElementById("blackjack-difficulty");
+      const blackjackDifficultyLabel = document.getElementById("blackjack-difficulty-label");
+      const DIFFICULTY_LABELS = { 1: "Easy", 2: "Normal", 3: "Hard" };
+      const scoreEl = document.getElementById("pong-score");
+      const hintEl = document.getElementById("pong-hint");
+      const canvas = document.getElementById("pong-canvas");
+      const ctx = canvas.getContext("2d");
+
+      let animationId = 0;
+      let running = false;
+      let waiting = true;
+      const keys = { up: false, down: false };
+
+      const paddle = {
+        width: 12,
+        height: 80,
+        speed: 6,
+      };
+
+      const state = {
+        playerY: 160,
+        cpuY: 160,
+        ballX: 320,
+        ballY: 200,
+        ballVX: 4,
+        ballVY: 3,
+        playerScore: 0,
+        cpuScore: 0,
+        winner: "",
+      };
+
+      playPongBtn.addEventListener("click", startPong);
+      playGalagaBtn.addEventListener("click", startGalaga);
+      playPackmanBtn.addEventListener("click", startPackman);
+      playCentipedeBtn.addEventListener("click", startCentipede);
+      playAsteroidsBtn.addEventListener("click", startAsteroids);
+      playTetrisBtn.addEventListener("click", startTetris);
+      playBlackjackBtn.addEventListener("click", startBlackjack);
+      backHomeBtn.addEventListener("click", stopPong);
+      galagaBackBtn.addEventListener("click", stopGalaga);
+      packmanBackBtn.addEventListener("click", stopPackman);
+      centipedeBackBtn.addEventListener("click", stopCentipede);
+      asteroidsBackBtn.addEventListener("click", stopAsteroids);
+      tetrisBackBtn.addEventListener("click", stopTetris);
+      blackjackBackBtn.addEventListener("click", stopBlackjack);
+      blackjackNewBtn.addEventListener("click", showBlackjackSetup);
+      blackjackCountEl.addEventListener("click", (event) => {
+        const button = event.target.closest("button[data-count]");
+        if (!button) return;
+        openBlackjackTable(Number(button.dataset.count));
+      });
+
+      function showHome() {
+        pongView.hidden = true;
+        galagaView.hidden = true;
+        packmanView.hidden = true;
+        centipedeView.hidden = true;
+        asteroidsView.hidden = true;
+        tetrisView.hidden = true;
+        blackjackView.hidden = true;
+        homeView.hidden = false;
+        appEl.classList.remove("pong-mode", "galaga-mode", "packman-mode", "centipede-mode", "asteroids-mode", "tetris-mode", "blackjack-mode");
+      }
+
+      function startPong() {
+        stopGalagaLoop();
+        stopPackmanLoop();
+        stopCentipedeLoop();
+        stopAsteroidsLoop();
+        stopTetrisLoop();
+        stopBlackjackLoop();
+        homeView.hidden = true;
+        galagaView.hidden = true;
+        packmanView.hidden = true;
+        centipedeView.hidden = true;
+        asteroidsView.hidden = true;
+        tetrisView.hidden = true;
+        blackjackView.hidden = true;
+        pongView.hidden = false;
+        appEl.classList.remove("galaga-mode", "packman-mode", "centipede-mode", "asteroids-mode", "tetris-mode", "blackjack-mode");
+        appEl.classList.add("pong-mode");
+        resetMatch();
+        running = true;
+        canvas.focus();
+        loop();
+      }
+
+      function stopPong() {
+        running = false;
+        cancelAnimationFrame(animationId);
+        showHome();
+      }
+
+      function resetMatch() {
+        state.playerScore = 0;
+        state.cpuScore = 0;
+        state.winner = "";
+        waiting = true;
+        state.playerY = (canvas.height - paddle.height) / 2;
+        resetBall(1);
+        updateScore();
+        hintEl.textContent = "Move the mouse or press W/S to start. First to 5 wins.";
+      }
+
+      const PONG_DIFFICULTY = {
+        1: { cpu: 2.3, ball: 3.2, maxBall: 6.2 },
+        2: { cpu: 3.4, ball: 4, maxBall: 8 },
+        3: { cpu: 4.7, ball: 5.1, maxBall: 9.6 },
+      };
+
+      function pongSettings() {
+        return PONG_DIFFICULTY[Number(pongDifficultyEl.value)] || PONG_DIFFICULTY[2];
+      }
+
+      function updatePongDifficultyLabel() {
+        pongDifficultyLabel.textContent = DIFFICULTY_LABELS[Number(pongDifficultyEl.value)] || "Normal";
+      }
+
+      pongDifficultyEl.addEventListener("input", () => {
+        updatePongDifficultyLabel();
+        if (running && !state.winner) resetBall(state.ballVX < 0 ? -1 : 1);
+      });
+      updatePongDifficultyLabel();
+
+      function resetBall(direction) {
+        const settings = pongSettings();
+        state.cpuY = (canvas.height - paddle.height) / 2;
+        state.ballX = canvas.width / 2;
+        state.ballY = canvas.height / 2;
+        state.ballVX = settings.ball * direction;
+        state.ballVY = (Math.random() * 2 + 2) * (Math.random() < 0.5 ? -1 : 1);
+      }
+
+      function updateScore() {
+        if (state.winner) {
+          scoreEl.textContent = state.winner;
+        } else {
+          scoreEl.textContent = `You ${state.playerScore} · CPU ${state.cpuScore}`;
+        }
+      }
+
+      function loop() {
+        if (!running) return;
+        update();
+        draw();
+        animationId = requestAnimationFrame(loop);
+      }
+
+      function update() {
+        if (state.winner || waiting) return;
+
+        if (keys.up) state.playerY -= paddle.speed;
+        if (keys.down) state.playerY += paddle.speed;
+        state.playerY = clamp(state.playerY, 0, canvas.height - paddle.height);
+
+        const cpuCenter = state.cpuY + paddle.height / 2;
+        const cpuSpeed = pongSettings().cpu;
+        if (cpuCenter < state.ballY - 12) state.cpuY += cpuSpeed;
+        if (cpuCenter > state.ballY + 12) state.cpuY -= cpuSpeed;
+        state.cpuY = clamp(state.cpuY, 0, canvas.height - paddle.height);
+
+        state.ballX += state.ballVX;
+        state.ballY += state.ballVY;
+
+        if (state.ballY <= 8 || state.ballY >= canvas.height - 8) {
+          state.ballVY *= -1;
+          state.ballY = clamp(state.ballY, 8, canvas.height - 8);
+        }
+
+        hitPaddle(18, state.playerY, 1);
+        hitPaddle(canvas.width - 18 - paddle.width, state.cpuY, -1);
+
+        if (state.ballX < 0) {
+          state.cpuScore += 1;
+          finishPoint(-1);
+        } else if (state.ballX > canvas.width) {
+          state.playerScore += 1;
+          finishPoint(1);
+        }
+      }
+
+      function hitPaddle(paddleX, paddleY, bounceDir) {
+        const ballHitsPaddle =
+          state.ballX + 8 >= paddleX &&
+          state.ballX - 8 <= paddleX + paddle.width &&
+          state.ballY + 8 >= paddleY &&
+          state.ballY - 8 <= paddleY + paddle.height &&
+          Math.sign(state.ballVX) !== bounceDir;
+
+        if (!ballHitsPaddle) return;
+
+        const offset = (state.ballY - (paddleY + paddle.height / 2)) / (paddle.height / 2);
+        state.ballVX = bounceDir * Math.min(Math.abs(state.ballVX) + 0.25, pongSettings().maxBall);
+        state.ballVY = offset * 5;
+        state.ballX = bounceDir > 0 ? paddleX + paddle.width + 8 : paddleX - 8;
+      }
+
+      function finishPoint(direction) {
+        if (state.playerScore >= 5) {
+          state.winner = "You win!";
+          hintEl.textContent = "Press Space to play again.";
+        } else if (state.cpuScore >= 5) {
+          state.winner = "CPU wins!";
+          hintEl.textContent = "Press Space to play again.";
+        } else {
+          waiting = true;
+          resetBall(direction);
+          hintEl.textContent = "Move the mouse or press W/S to serve.";
+        }
+        updateScore();
+      }
+
+      function beginPlay() {
+        if (!running || state.winner) return;
+        waiting = false;
+        hintEl.textContent = "Move with the mouse or W/S. First to 5 wins.";
+      }
+
+      function draw() {
+        ctx.fillStyle = "#1f2a24";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        ctx.strokeStyle = "rgba(255, 253, 248, 0.25)";
+        ctx.setLineDash([8, 10]);
+        ctx.beginPath();
+        ctx.moveTo(canvas.width / 2, 0);
+        ctx.lineTo(canvas.width / 2, canvas.height);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        ctx.fillStyle = "#fffdf8";
+        ctx.fillRect(18, state.playerY, paddle.width, paddle.height);
+        ctx.fillRect(canvas.width - 18 - paddle.width, state.cpuY, paddle.width, paddle.height);
+        ctx.beginPath();
+        ctx.arc(state.ballX, state.ballY, 8, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      function clamp(value, min, max) {
+        return Math.max(min, Math.min(max, value));
+      }
+
+      canvas.addEventListener("mousemove", (event) => {
+        if (!running || state.winner) return;
+        const rect = canvas.getBoundingClientRect();
+        const scaleY = canvas.height / rect.height;
+        const y = (event.clientY - rect.top) * scaleY;
+        state.playerY = clamp(y - paddle.height / 2, 0, canvas.height - paddle.height);
+        beginPlay();
+      });
+
+      const galagaCanvas = document.getElementById("galaga-canvas");
+      const galagaCtx = galagaCanvas.getContext("2d");
+      const galagaScoreEl = document.getElementById("galaga-score");
+      const galagaLivesEl = document.getElementById("galaga-lives");
+      const galagaHintEl = document.getElementById("galaga-hint");
+      const galagaKeys = { left: false, right: false, fire: false };
+      const stars = Array.from({ length: 50 }, () => ({
+        x: Math.random() * galagaCanvas.width,
+        y: Math.random() * galagaCanvas.height,
+        s: Math.random() * 1.6 + 0.4,
+        v: Math.random() * 0.6 + 0.2,
+      }));
+
+      let galagaRunning = false;
+      let galagaAnimationId = 0;
+      const galaga = {
+        mode: "play",
+        score: 0,
+        lives: 3,
+        wave: 1,
+        playerX: galagaCanvas.width / 2,
+        cooldown: 0,
+        invuln: 0,
+        diveTimer: 180,
+        bullets: [],
+        enemyShots: [],
+        enemies: [],
+      };
+
+      function startGalaga() {
+        running = false;
+        cancelAnimationFrame(animationId);
+        stopPackmanLoop();
+        stopCentipedeLoop();
+        stopAsteroidsLoop();
+        stopTetrisLoop();
+        stopBlackjackLoop();
+        homeView.hidden = true;
+        pongView.hidden = true;
+        packmanView.hidden = true;
+        centipedeView.hidden = true;
+        asteroidsView.hidden = true;
+        tetrisView.hidden = true;
+        blackjackView.hidden = true;
+        galagaView.hidden = false;
+        appEl.classList.remove("pong-mode", "packman-mode", "centipede-mode", "asteroids-mode", "tetris-mode", "blackjack-mode");
+        appEl.classList.add("galaga-mode");
+        resetGalaga();
+        galaga.mode = "play";
+        galagaRunning = true;
+        galagaHintEl.textContent = "Move with A/D or arrows. Space fires.";
+        galagaLoop();
+      }
+
+      function stopGalagaLoop() {
+        galagaRunning = false;
+        cancelAnimationFrame(galagaAnimationId);
+        galagaKeys.left = false;
+        galagaKeys.right = false;
+        galagaKeys.fire = false;
+      }
+
+      function stopGalaga() {
+        stopGalagaLoop();
+        showHome();
+      }
+
+      function spawnWave() {
+        galaga.enemies = [];
+        const rows = Math.min(4, 2 + galaga.wave);
+        const cols = 6;
+        for (let row = 0; row < rows; row += 1) {
+          for (let col = 0; col < cols; col += 1) {
+            galaga.enemies.push({
+              x: 70 + col * 52,
+              y: 70 + row * 42,
+              homeX: 70 + col * 52,
+              homeY: 70 + row * 42,
+              alive: true,
+              diving: false,
+              diveT: 0,
+              kind: row === 0 ? "boss" : "bee",
+            });
+          }
+        }
+      }
+
+      const GALAGA_DIFFICULTY = {
+        1: { lives: 4, diveStart: 220, diveBase: 160, shotChance: 0.25, shotSpeed: 2.6, diveSpeed: 1.5 },
+        2: { lives: 3, diveStart: 180, diveBase: 130, shotChance: 0.45, shotSpeed: 3.4, diveSpeed: 1.9 },
+        3: { lives: 2, diveStart: 120, diveBase: 90, shotChance: 0.7, shotSpeed: 4.3, diveSpeed: 2.4 },
+      };
+
+      function galagaSettings() {
+        return GALAGA_DIFFICULTY[Number(galagaDifficultyEl.value)] || GALAGA_DIFFICULTY[2];
+      }
+
+      function updateGalagaDifficultyLabel() {
+        galagaDifficultyLabel.textContent = DIFFICULTY_LABELS[Number(galagaDifficultyEl.value)] || "Normal";
+      }
+
+      galagaDifficultyEl.addEventListener("input", () => {
+        updateGalagaDifficultyLabel();
+        if (!galagaRunning) return;
+        resetGalaga();
+        galaga.mode = "play";
+        galagaHintEl.textContent = "Move with A/D or arrows. Space fires.";
+      });
+      updateGalagaDifficultyLabel();
+
+      function resetGalaga() {
+        const settings = galagaSettings();
+        galaga.score = 0;
+        galaga.lives = settings.lives;
+        galaga.wave = 1;
+        galaga.playerX = galagaCanvas.width / 2;
+        galaga.cooldown = 0;
+        galaga.invuln = 120;
+        galaga.diveTimer = settings.diveStart;
+        galaga.bullets = [];
+        galaga.enemyShots = [];
+        spawnWave();
+        updateGalagaHud();
+      }
+
+      function updateGalagaHud() {
+        galagaScoreEl.textContent = `SCORE ${galaga.score}`;
+        galagaLivesEl.textContent = `LIVES ${galaga.lives}`;
+      }
+
+      function fireGalaga() {
+        if (!galagaRunning || galaga.mode !== "play" || galaga.cooldown > 0) return;
+        galaga.bullets.push({ x: galaga.playerX, y: galagaCanvas.height - 58 });
+        galaga.cooldown = 14;
+      }
+
+      function galagaHit(a, b) {
+        return (
+          Math.abs(a.x - b.x) < (a.w || 8) / 2 + (b.w || 8) / 2 &&
+          Math.abs(a.y - b.y) < (a.h || 12) / 2 + (b.h || 12) / 2
+        );
+      }
+
+      function updateGalaga() {
+        stars.forEach((star) => {
+          star.y += star.v;
+          if (star.y > galagaCanvas.height) {
+            star.y = 0;
+            star.x = Math.random() * galagaCanvas.width;
+          }
+        });
+
+        if (galaga.mode !== "play") return;
+
+        if (galagaKeys.left) galaga.playerX -= 4.4;
+        if (galagaKeys.right) galaga.playerX += 4.4;
+        galaga.playerX = Math.max(24, Math.min(galagaCanvas.width - 24, galaga.playerX));
+        if (galagaKeys.fire) fireGalaga();
+        if (galaga.cooldown > 0) galaga.cooldown -= 1;
+        if (galaga.invuln > 0) galaga.invuln -= 1;
+
+        galaga.bullets.forEach((bullet) => {
+          bullet.y -= 8;
+        });
+        galaga.bullets = galaga.bullets.filter((bullet) => bullet.y > -10);
+
+        galaga.enemyShots.forEach((shot) => {
+          shot.y += galagaSettings().shotSpeed;
+        });
+        galaga.enemyShots = galaga.enemyShots.filter((shot) => shot.y < galagaCanvas.height + 10);
+
+        const sway = Math.sin(Date.now() / 500) * 18;
+        galaga.enemies.forEach((enemy) => {
+          if (!enemy.alive) return;
+          if (enemy.diving) {
+            enemy.diveT += 0.025 + galaga.wave * 0.002;
+            enemy.x += Math.sin(enemy.diveT * 7) * 3.1;
+            enemy.y += galagaSettings().diveSpeed + galaga.wave * 0.1;
+            enemy.x = Math.max(18, Math.min(galagaCanvas.width - 18, enemy.x));
+            if (enemy.y > galagaCanvas.height + 20) {
+              enemy.diving = false;
+              enemy.x = enemy.homeX + sway;
+              enemy.y = enemy.homeY;
+            }
+          } else {
+            enemy.x = enemy.homeX + sway;
+            enemy.y = enemy.homeY;
+          }
+        });
+
+        galaga.diveTimer -= 1;
+        if (galaga.diveTimer <= 0) {
+          const idle = galaga.enemies.filter((enemy) => enemy.alive && !enemy.diving);
+          if (idle.length) {
+            const diver = idle[Math.floor(Math.random() * idle.length)];
+            diver.diving = true;
+            diver.diveT = 0;
+            if (Math.random() < galagaSettings().shotChance) {
+              galaga.enemyShots.push({ x: diver.x, y: diver.y + 12 });
+            }
+          }
+          galaga.diveTimer = Math.max(40, galagaSettings().diveBase - galaga.wave * 8);
+        }
+
+        galaga.bullets.forEach((bullet) => {
+          galaga.enemies.forEach((enemy) => {
+            if (!enemy.alive || bullet.y < 0) return;
+            if (galagaHit({ x: bullet.x, y: bullet.y, w: 4, h: 12 }, { x: enemy.x, y: enemy.y, w: 22, h: 16 })) {
+              enemy.alive = false;
+              bullet.y = -20;
+              galaga.score += enemy.kind === "boss" ? 150 : 50;
+              updateGalagaHud();
+            }
+          });
+        });
+
+        const player = { x: galaga.playerX, y: galagaCanvas.height - 42, w: 28, h: 22 };
+        if (galaga.invuln <= 0) {
+          const struck =
+            galaga.enemyShots.some((shot) => galagaHit(player, { x: shot.x, y: shot.y, w: 4, h: 10 })) ||
+            galaga.enemies.some((enemy) => enemy.alive && galagaHit(player, { x: enemy.x, y: enemy.y, w: 20, h: 14 }));
+          if (struck) {
+            galaga.lives -= 1;
+            galaga.invuln = 90;
+            galaga.enemyShots = [];
+            updateGalagaHud();
+            if (galaga.lives <= 0) {
+              galaga.mode = "over";
+              galagaHintEl.textContent = "Game over. Press Enter or tap to play again.";
+            }
+          }
+        }
+
+        if (galaga.enemies.every((enemy) => !enemy.alive)) {
+          galaga.wave += 1;
+          galaga.bullets = [];
+          galaga.enemyShots = [];
+          spawnWave();
+        }
+      }
+
+      function drawShip(x, y, color) {
+        galagaCtx.fillStyle = color;
+        galagaCtx.beginPath();
+        galagaCtx.moveTo(x, y - 14);
+        galagaCtx.lineTo(x + 14, y + 10);
+        galagaCtx.lineTo(x + 5, y + 6);
+        galagaCtx.lineTo(x, y + 12);
+        galagaCtx.lineTo(x - 5, y + 6);
+        galagaCtx.lineTo(x - 14, y + 10);
+        galagaCtx.closePath();
+        galagaCtx.fill();
+      }
+
+      function drawEnemy(enemy) {
+        galagaCtx.fillStyle = enemy.kind === "boss" ? "#f0c14a" : "#7ad0ff";
+        galagaCtx.beginPath();
+        galagaCtx.ellipse(enemy.x, enemy.y, 12, 8, 0, 0, Math.PI * 2);
+        galagaCtx.fill();
+        galagaCtx.fillStyle = enemy.kind === "boss" ? "#d4543c" : "#4f8dff";
+        galagaCtx.fillRect(enemy.x - 16, enemy.y - 3, 8, 6);
+        galagaCtx.fillRect(enemy.x + 8, enemy.y - 3, 8, 6);
+      }
+
+      function drawGalaga() {
+        galagaCtx.fillStyle = "#070814";
+        galagaCtx.fillRect(0, 0, galagaCanvas.width, galagaCanvas.height);
+
+        galagaCtx.fillStyle = "#dfe7ff";
+        stars.forEach((star) => {
+          galagaCtx.globalAlpha = 0.5 + star.s / 4;
+          galagaCtx.fillRect(star.x, star.y, star.s, star.s);
+        });
+        galagaCtx.globalAlpha = 1;
+
+        galaga.enemies.forEach((enemy) => {
+          if (enemy.alive) drawEnemy(enemy);
+        });
+
+        galagaCtx.fillStyle = "#f4f1e8";
+        galaga.bullets.forEach((bullet) => {
+          galagaCtx.fillRect(bullet.x - 1.5, bullet.y - 8, 3, 12);
+        });
+
+        galagaCtx.fillStyle = "#ff6b6b";
+        galaga.enemyShots.forEach((shot) => {
+          galagaCtx.fillRect(shot.x - 1.5, shot.y, 3, 10);
+        });
+
+        if (galaga.invuln % 10 < 6) {
+          drawShip(galaga.playerX, galagaCanvas.height - 42, "#8dffb0");
+        }
+
+        if (galaga.mode === "over") {
+          galagaCtx.fillStyle = "rgba(7, 8, 20, 0.55)";
+          galagaCtx.fillRect(0, 0, galagaCanvas.width, galagaCanvas.height);
+          galagaCtx.fillStyle = "#f4f1e8";
+          galagaCtx.font = "28px Trebuchet MS, sans-serif";
+          galagaCtx.textAlign = "center";
+          galagaCtx.fillText("GAME OVER", galagaCanvas.width / 2, 300);
+          galagaCtx.font = "16px Trebuchet MS, sans-serif";
+          galagaCtx.fillStyle = "#d7c27a";
+          galagaCtx.fillText(`Score ${galaga.score}`, galagaCanvas.width / 2, 332);
+        }
+      }
+
+      function galagaLoop() {
+        if (!galagaRunning) return;
+        updateGalaga();
+        drawGalaga();
+        galagaAnimationId = requestAnimationFrame(galagaLoop);
+      }
+
+      function holdGalaga(button, key) {
+        const start = (event) => {
+          event.preventDefault();
+          if (!galagaRunning) return;
+          if (galaga.mode !== "play") {
+            resetGalaga();
+            galaga.mode = "play";
+            galagaHintEl.textContent = "Move with A/D or arrows. Space fires.";
+            return;
+          }
+          galagaKeys[key] = true;
+          if (key === "fire") fireGalaga();
+        };
+        const end = () => {
+          galagaKeys[key] = false;
+        };
+        button.addEventListener("pointerdown", start);
+        button.addEventListener("pointerup", end);
+        button.addEventListener("pointerleave", end);
+      }
+
+      holdGalaga(document.getElementById("galaga-left"), "left");
+      holdGalaga(document.getElementById("galaga-right"), "right");
+      holdGalaga(document.getElementById("galaga-fire"), "fire");
+
+      galagaCanvas.addEventListener("pointerdown", () => {
+        if (!galagaRunning) return;
+        if (galaga.mode !== "play") {
+          resetGalaga();
+          galaga.mode = "play";
+          galagaHintEl.textContent = "Move with A/D or arrows. Space fires.";
+        } else {
+          fireGalaga();
+        }
+      });
+
+      const packmanCanvas = document.getElementById("packman-canvas");
+      const packmanCtx = packmanCanvas.getContext("2d");
+      const packmanScoreEl = document.getElementById("packman-score");
+      const packmanLivesEl = document.getElementById("packman-lives");
+      const packmanHintEl = document.getElementById("packman-hint");
+      const TILE = 24;
+      const PACK_MAZE = [
+        "###############",
+        "#......#......#",
+        "#.####.#.####.#",
+        "#o...........o#",
+        "#.##.#####.##.#",
+        "#.#.........#.#",
+        "#.#.###.###.#.#",
+        "#......G......#",
+        "#.#.###.###.#.#",
+        "#.#....P....#.#",
+        "#.#.#######.#.#",
+        "#o...........o#",
+        "#.####.#.####.#",
+        "#......#......#",
+        "###############",
+      ];
+      const DIRS = {
+        left: { x: -1, y: 0 },
+        right: { x: 1, y: 0 },
+        up: { x: 0, y: -1 },
+        down: { x: 0, y: 1 },
+      };
+
+      let packmanRunning = false;
+      let packmanAnimationId = 0;
+      let packmanWalls = [];
+      let packmanDots = [];
+      const PACK_DIFFICULTY = {
+        1: { label: "Easy", ghostSpeed: 1, release: 220, frightened: 480, chase: 0.35, ghosts: 2 },
+        2: { label: "Normal", ghostSpeed: 1.5, release: 150, frightened: 360, chase: 0.55, ghosts: 3 },
+        3: { label: "Hard", ghostSpeed: 2, release: 80, frightened: 220, chase: 0.8, ghosts: 3 },
+      };
+      const packman = {
+        mode: "play",
+        score: 0,
+        lives: 3,
+        frightened: 0,
+        invuln: 0,
+        release: 0,
+        started: false,
+        nextDir: "left",
+        player: null,
+        ghosts: [],
+      };
+
+      function packmanSettings() {
+        return PACK_DIFFICULTY[Number(packmanDifficultyEl.value)] || PACK_DIFFICULTY[2];
+      }
+
+      function updatePackmanDifficultyLabel() {
+        packmanDifficultyLabel.textContent = packmanSettings().label;
+      }
+
+      packmanDifficultyEl.addEventListener("input", () => {
+        updatePackmanDifficultyLabel();
+        if (!packmanRunning) return;
+        resetPackman();
+        packman.mode = "play";
+        packmanHintEl.textContent = "Move with arrows or WASD. Eat every dot.";
+      });
+      updatePackmanDifficultyLabel();
+
+      function startPackman() {
+        running = false;
+        cancelAnimationFrame(animationId);
+        stopGalagaLoop();
+        stopCentipedeLoop();
+        stopAsteroidsLoop();
+        stopTetrisLoop();
+        stopBlackjackLoop();
+        homeView.hidden = true;
+        pongView.hidden = true;
+        galagaView.hidden = true;
+        centipedeView.hidden = true;
+        asteroidsView.hidden = true;
+        tetrisView.hidden = true;
+        blackjackView.hidden = true;
+        packmanView.hidden = false;
+        appEl.classList.remove("pong-mode", "galaga-mode", "centipede-mode", "asteroids-mode", "tetris-mode", "blackjack-mode");
+        appEl.classList.add("packman-mode");
+        resetPackman();
+        packman.mode = "play";
+        packmanRunning = true;
+        packmanHintEl.textContent = "Move with arrows or WASD. Eat every dot.";
+        packmanLoop();
+      }
+
+      function stopPackmanLoop() {
+        packmanRunning = false;
+        cancelAnimationFrame(packmanAnimationId);
+      }
+
+      function stopPackman() {
+        stopPackmanLoop();
+        showHome();
+      }
+
+      function resetPackman() {
+        const settings = packmanSettings();
+        packman.score = 0;
+        packman.lives = 3;
+        packman.frightened = 0;
+        packman.invuln = 180;
+        packman.release = settings.release;
+        packman.started = false;
+        packman.nextDir = "left";
+        packmanWalls = [];
+        packmanDots = [];
+        packman.ghosts = [];
+        PACK_MAZE.forEach((row, y) => {
+          packmanWalls[y] = [];
+          packmanDots[y] = [];
+          [...row].forEach((cell, x) => {
+            packmanWalls[y][x] = cell === "#";
+            packmanDots[y][x] = cell === "." ? "dot" : cell === "o" ? "power" : "";
+            if (cell === "P") {
+              packman.player = makeMover(x, y, "left", 3);
+            }
+            if (cell === "G") {
+              packman.ghosts = makePackmanGhosts(x, y, settings);
+            }
+          });
+        });
+        updatePackmanHud();
+      }
+
+      function makePackmanGhosts(x, y, settings) {
+        const ghosts = [
+          makeMover(x, y, "left", settings.ghostSpeed, "#ff5b5b"),
+          makeMover(x - 1, y, "up", settings.ghostSpeed, "#5bc8ff"),
+          makeMover(x + 1, y, "down", settings.ghostSpeed, "#ffb15b"),
+        ];
+        return ghosts.slice(0, settings.ghosts);
+      }
+
+      function makeMover(tileX, tileY, dir, speed, color) {
+        return {
+          x: tileX * TILE + TILE / 2,
+          y: tileY * TILE + TILE / 2,
+          dir,
+          speed,
+          color,
+        };
+      }
+
+      function updatePackmanHud() {
+        packmanScoreEl.textContent = `SCORE ${packman.score}`;
+        packmanLivesEl.textContent = `LIVES ${packman.lives}`;
+      }
+
+      function packmanDirectionFromKey(key) {
+        if (key === "ArrowLeft" || key === "a" || key === "A") return "left";
+        if (key === "ArrowRight" || key === "d" || key === "D") return "right";
+        if (key === "ArrowUp" || key === "w" || key === "W") return "up";
+        if (key === "ArrowDown" || key === "s" || key === "S") return "down";
+        return "";
+      }
+
+      function tileAt(px, py) {
+        return {
+          x: Math.floor(px / TILE),
+          y: Math.floor(py / TILE),
+        };
+      }
+
+      function isWall(tileX, tileY) {
+        return !packmanWalls[tileY] || packmanWalls[tileY][tileX];
+      }
+
+      function tileCenter(tileX, tileY) {
+        return {
+          x: tileX * TILE + TILE / 2,
+          y: tileY * TILE + TILE / 2,
+        };
+      }
+
+      function aligned(mover) {
+        const tile = tileAt(mover.x, mover.y);
+        const center = tileCenter(tile.x, tile.y);
+        if (Math.abs(mover.x - center.x) < 0.8 && Math.abs(mover.y - center.y) < 0.8) {
+          mover.x = center.x;
+          mover.y = center.y;
+          return true;
+        }
+        return false;
+      }
+
+      function oppositeDir(dirName) {
+        return { left: "right", right: "left", up: "down", down: "up" }[dirName];
+      }
+
+      function canMove(mover, dirName) {
+        const dir = DIRS[dirName];
+        const tile = tileAt(mover.x, mover.y);
+        return !isWall(tile.x + dir.x, tile.y + dir.y);
+      }
+
+      function tryPackmanTurn(mover, dirName) {
+        if (!dirName || !DIRS[dirName] || dirName === mover.dir) return false;
+        if (dirName === oppositeDir(mover.dir)) {
+          mover.dir = dirName;
+          return true;
+        }
+        const tile = tileAt(mover.x, mover.y);
+        const center = tileCenter(tile.x, tile.y);
+        const dist = Math.hypot(mover.x - center.x, mover.y - center.y);
+        if (dist <= 7 && canMove({ x: center.x, y: center.y }, dirName)) {
+          mover.x = center.x;
+          mover.y = center.y;
+          mover.dir = dirName;
+          return true;
+        }
+        return false;
+      }
+
+      function stepMover(mover) {
+        const dir = DIRS[mover.dir];
+        const nextX = mover.x + dir.x * mover.speed;
+        const nextY = mover.y + dir.y * mover.speed;
+        const tile = tileAt(mover.x, mover.y);
+        const center = tileCenter(tile.x, tile.y);
+        const nextTile = tileAt(nextX, nextY);
+        if ((nextTile.x !== tile.x || nextTile.y !== tile.y) && isWall(tile.x + dir.x, tile.y + dir.y)) {
+          mover.x = center.x;
+          mover.y = center.y;
+          return;
+        }
+        mover.x = nextX;
+        mover.y = nextY;
+      }
+
+      function chooseGhostDir(ghost) {
+        const options = Object.keys(DIRS).filter((dirName) => {
+          if (!canMove(ghost, dirName)) return false;
+          const opposite =
+            (ghost.dir === "left" && dirName === "right") ||
+            (ghost.dir === "right" && dirName === "left") ||
+            (ghost.dir === "up" && dirName === "down") ||
+            (ghost.dir === "down" && dirName === "up");
+          return !opposite;
+        });
+        const choices = options.length ? options : Object.keys(DIRS).filter((dirName) => canMove(ghost, dirName));
+        if (!choices.length) return;
+
+        choices.sort((a, b) => {
+          const aDir = DIRS[a];
+          const bDir = DIRS[b];
+          const aDist = Math.hypot(ghost.x + aDir.x * TILE - packman.player.x, ghost.y + aDir.y * TILE - packman.player.y);
+          const bDist = Math.hypot(ghost.x + bDir.x * TILE - packman.player.x, ghost.y + bDir.y * TILE - packman.player.y);
+          return packman.frightened > 0 ? bDist - aDist : aDist - bDist;
+        });
+        ghost.dir = Math.random() > packmanSettings().chase ? choices[Math.floor(Math.random() * choices.length)] : choices[0];
+      }
+
+      function respawnPackman() {
+        const settings = packmanSettings();
+        packman.invuln = 120;
+        packman.release = Math.max(60, settings.release - 40);
+        packman.started = false;
+        packman.nextDir = "left";
+        PACK_MAZE.forEach((row, y) => {
+          [...row].forEach((cell, x) => {
+            if (cell === "P") packman.player = makeMover(x, y, "left", 3);
+            if (cell === "G") {
+              packman.ghosts = makePackmanGhosts(x, y, settings);
+            }
+          });
+        });
+      }
+
+      function updatePackman() {
+        if (packman.mode !== "play") return;
+
+        if (!packman.started) return;
+
+        tryPackmanTurn(packman.player, packman.nextDir);
+        if (!(aligned(packman.player) && !canMove(packman.player, packman.player.dir))) {
+          stepMover(packman.player);
+        }
+        tryPackmanTurn(packman.player, packman.nextDir);
+
+        const playerTile = tileAt(packman.player.x, packman.player.y);
+        const food = packmanDots[playerTile.y] && packmanDots[playerTile.y][playerTile.x];
+        if (food) {
+          packmanDots[playerTile.y][playerTile.x] = "";
+          packman.score += food === "power" ? 50 : 10;
+          if (food === "power") packman.frightened = packmanSettings().frightened;
+          updatePackmanHud();
+        }
+
+        if (packman.frightened > 0) packman.frightened -= 1;
+        if (packman.invuln > 0) packman.invuln -= 1;
+        if (packman.release > 0) packman.release -= 1;
+
+        if (packman.release <= 0) {
+          packman.ghosts.forEach((ghost) => {
+            if (aligned(ghost)) chooseGhostDir(ghost);
+            if (!(aligned(ghost) && !canMove(ghost, ghost.dir))) stepMover(ghost);
+          });
+        }
+
+        if (packman.invuln <= 0) {
+          packman.ghosts.forEach((ghost) => {
+            if (Math.hypot(ghost.x - packman.player.x, ghost.y - packman.player.y) < 14) {
+              if (packman.frightened > 0) {
+                ghost.x = 7 * TILE + TILE / 2;
+                ghost.y = 7 * TILE + TILE / 2;
+                packman.score += 200;
+                updatePackmanHud();
+              } else {
+                packman.lives -= 1;
+                updatePackmanHud();
+                if (packman.lives <= 0) {
+                  packman.mode = "over";
+                  packmanHintEl.textContent = "Game over. Press Enter to play again.";
+                } else {
+                  respawnPackman();
+                }
+              }
+            }
+          });
+        }
+
+        if (packmanDots.every((row) => row.every((cell) => !cell))) {
+          packman.mode = "won";
+          packmanHintEl.textContent = "You cleared the maze. Press Enter to play again.";
+        }
+      }
+
+      function drawPackman() {
+        packmanCtx.fillStyle = "#050510";
+        packmanCtx.fillRect(0, 0, packmanCanvas.width, packmanCanvas.height);
+
+        for (let y = 0; y < PACK_MAZE.length; y += 1) {
+          for (let x = 0; x < PACK_MAZE[y].length; x += 1) {
+            if (packmanWalls[y][x]) {
+              packmanCtx.fillStyle = "#1b2f9a";
+              packmanCtx.fillRect(x * TILE, y * TILE, TILE, TILE);
+              packmanCtx.strokeStyle = "#8ea2ff";
+              packmanCtx.strokeRect(x * TILE + 0.5, y * TILE + 0.5, TILE - 1, TILE - 1);
+            } else if (packmanDots[y][x] === "dot") {
+              packmanCtx.fillStyle = "#f6d48a";
+              packmanCtx.beginPath();
+              packmanCtx.arc(x * TILE + TILE / 2, y * TILE + TILE / 2, 2.5, 0, Math.PI * 2);
+              packmanCtx.fill();
+            } else if (packmanDots[y][x] === "power") {
+              packmanCtx.fillStyle = "#ffe9a8";
+              packmanCtx.beginPath();
+              packmanCtx.arc(x * TILE + TILE / 2, y * TILE + TILE / 2, 6, 0, Math.PI * 2);
+              packmanCtx.fill();
+            }
+          }
+        }
+
+        packman.ghosts.forEach((ghost) => {
+          packmanCtx.fillStyle = packman.frightened > 0 ? "#4d6bff" : ghost.color;
+          packmanCtx.beginPath();
+          packmanCtx.arc(ghost.x, ghost.y - 2, 9, Math.PI, 0);
+          packmanCtx.lineTo(ghost.x + 9, ghost.y + 8);
+          packmanCtx.lineTo(ghost.x - 9, ghost.y + 8);
+          packmanCtx.closePath();
+          packmanCtx.fill();
+        });
+
+        if (packman.invuln % 10 < 6) {
+          const mouth = 0.25 + Math.abs(Math.sin(Date.now() / 120)) * 0.25;
+          const angle = { right: 0, down: Math.PI / 2, left: Math.PI, up: -Math.PI / 2 }[packman.player.dir];
+          packmanCtx.fillStyle = "#ffe14a";
+          packmanCtx.beginPath();
+          packmanCtx.moveTo(packman.player.x, packman.player.y);
+          packmanCtx.arc(packman.player.x, packman.player.y, 9, angle + mouth, angle + Math.PI * 2 - mouth);
+          packmanCtx.closePath();
+          packmanCtx.fill();
+        }
+
+        if (packman.mode !== "play") {
+          packmanCtx.fillStyle = "rgba(5, 5, 16, 0.6)";
+          packmanCtx.fillRect(0, 0, packmanCanvas.width, packmanCanvas.height);
+          packmanCtx.fillStyle = "#fff4c8";
+          packmanCtx.font = "28px Georgia, serif";
+          packmanCtx.textAlign = "center";
+          packmanCtx.fillText(packman.mode === "won" ? "YOU WIN" : "GAME OVER", packmanCanvas.width / 2, 170);
+          packmanCtx.font = "16px Georgia, serif";
+          packmanCtx.fillText(`Score ${packman.score}`, packmanCanvas.width / 2, 200);
+        }
+      }
+
+      function packmanLoop() {
+        if (!packmanRunning) return;
+        updatePackman();
+        drawPackman();
+        packmanAnimationId = requestAnimationFrame(packmanLoop);
+      }
+
+      function setPackmanDir(dir) {
+        if (!packmanRunning) return;
+        if (packman.mode !== "play") {
+          resetPackman();
+          packman.mode = "play";
+          packmanHintEl.textContent = "Move with arrows or WASD. Eat every dot.";
+          return;
+        }
+        packman.nextDir = dir;
+        packman.started = true;
+      }
+
+      function bindPackmanPad(id, dir) {
+        document.getElementById(id).addEventListener("pointerdown", (event) => {
+          event.preventDefault();
+          setPackmanDir(dir);
+        });
+      }
+
+      bindPackmanPad("packman-up", "up");
+      bindPackmanPad("packman-left", "left");
+      bindPackmanPad("packman-right", "right");
+      bindPackmanPad("packman-down", "down");
+
+      packmanCanvas.addEventListener("pointerdown", () => {
+        if (!packmanRunning || packman.mode === "play") return;
+        resetPackman();
+        packman.mode = "play";
+        packmanHintEl.textContent = "Move with arrows or WASD. Eat every dot.";
+      });
+
+      const centipedeCanvas = document.getElementById("centipede-canvas");
+      const centipedeCtx = centipedeCanvas.getContext("2d");
+      const centipedeScoreEl = document.getElementById("centipede-score");
+      const centipedeLivesEl = document.getElementById("centipede-lives");
+      const centipedeHintEl = document.getElementById("centipede-hint");
+      const CENTI_COLS = 30;
+      const CENTI_ROWS = 32;
+      const CENTI_CELL = 16;
+      const centipedeKeys = { left: false, right: false, up: false, down: false, fire: false };
+
+      let centipedeRunning = false;
+      let centipedeAnimationId = 0;
+      const centipede = {
+        mode: "play",
+        score: 0,
+        lives: 3,
+        wave: 1,
+        tick: 0,
+        invuln: 0,
+        cooldown: 0,
+        mushrooms: [],
+        worms: [],
+        bullets: [],
+        player: { x: 240, y: 480 },
+      };
+
+      function startCentipede() {
+        running = false;
+        cancelAnimationFrame(animationId);
+        stopGalagaLoop();
+        stopPackmanLoop();
+        stopAsteroidsLoop();
+        stopTetrisLoop();
+        stopBlackjackLoop();
+        homeView.hidden = true;
+        pongView.hidden = true;
+        galagaView.hidden = true;
+        packmanView.hidden = true;
+        asteroidsView.hidden = true;
+        tetrisView.hidden = true;
+        blackjackView.hidden = true;
+        centipedeView.hidden = false;
+        appEl.classList.remove("pong-mode", "galaga-mode", "packman-mode", "asteroids-mode", "tetris-mode", "blackjack-mode");
+        appEl.classList.add("centipede-mode");
+        resetCentipede();
+        centipede.mode = "play";
+        centipedeRunning = true;
+        centipedeHintEl.textContent = "Move with arrows or WASD. Space fires.";
+        centipedeLoop();
+      }
+
+      function stopCentipedeLoop() {
+        centipedeRunning = false;
+        cancelAnimationFrame(centipedeAnimationId);
+        centipedeKeys.left = false;
+        centipedeKeys.right = false;
+        centipedeKeys.up = false;
+        centipedeKeys.down = false;
+        centipedeKeys.fire = false;
+      }
+
+      function stopCentipede() {
+        stopCentipedeLoop();
+        showHome();
+      }
+
+      const CENTIPEDE_DIFFICULTY = {
+        1: { lives: 4, mushrooms: 18, speedPad: 3, player: 3.8, length: 8 },
+        2: { lives: 3, mushrooms: 28, speedPad: 0, player: 3.4, length: 10 },
+        3: { lives: 2, mushrooms: 40, speedPad: -2, player: 3.2, length: 12 },
+      };
+
+      function centipedeSettings() {
+        return CENTIPEDE_DIFFICULTY[Number(centipedeDifficultyEl.value)] || CENTIPEDE_DIFFICULTY[2];
+      }
+
+      function updateCentipedeDifficultyLabel() {
+        centipedeDifficultyLabel.textContent = DIFFICULTY_LABELS[Number(centipedeDifficultyEl.value)] || "Normal";
+      }
+
+      centipedeDifficultyEl.addEventListener("input", () => {
+        updateCentipedeDifficultyLabel();
+        if (!centipedeRunning) return;
+        resetCentipede();
+        centipede.mode = "play";
+        centipedeHintEl.textContent = "Move with arrows or WASD. Space fires.";
+      });
+      updateCentipedeDifficultyLabel();
+
+      function resetCentipede() {
+        const settings = centipedeSettings();
+        centipede.score = 0;
+        centipede.lives = settings.lives;
+        centipede.wave = 1;
+        centipede.invuln = 90;
+        spawnCentipedeWave();
+        updateCentipedeHud();
+      }
+
+      function updateCentipedeHud() {
+        centipedeScoreEl.textContent = `SCORE ${centipede.score}`;
+        centipedeLivesEl.textContent = `LIVES ${centipede.lives}`;
+      }
+
+      function spawnCentipedeWave() {
+        centipede.mushrooms = Array.from({ length: CENTI_ROWS }, () => Array(CENTI_COLS).fill(0));
+        const count = centipedeSettings().mushrooms + centipede.wave * 4;
+        for (let i = 0; i < count; i += 1) {
+          const x = Math.floor(Math.random() * CENTI_COLS);
+          const y = 2 + Math.floor(Math.random() * (CENTI_ROWS - 8));
+          centipede.mushrooms[y][x] = 4;
+        }
+        centipede.worms = [makeCentipede(centipedeSettings().length + Math.min(centipede.wave, 4))];
+        centipede.bullets = [];
+        centipede.player = { x: 240, y: 480 };
+        centipede.tick = 0;
+        centipede.cooldown = 0;
+      }
+
+      function makeCentipede(length) {
+        return Array.from({ length }, (_, i) => ({
+          x: Math.min(CENTI_COLS - 1, i),
+          y: 0,
+          dir: 1,
+        }));
+      }
+
+      function mushroomAt(x, y) {
+        return y >= 0 && y < CENTI_ROWS && x >= 0 && x < CENTI_COLS && centipede.mushrooms[y][x] > 0;
+      }
+
+      function fireCentipede() {
+        if (!centipedeRunning || centipede.mode !== "play" || centipede.cooldown > 0) return;
+        centipede.bullets.push({ x: centipede.player.x, y: centipede.player.y - 12 });
+        centipede.cooldown = 10;
+      }
+
+      function moveCentipedes() {
+        centipede.worms.forEach((worm) => {
+          const previous = worm.map((segment) => ({ x: segment.x, y: segment.y, dir: segment.dir }));
+          const head = worm[0];
+          let nextX = head.x + head.dir;
+          let nextY = head.y;
+          if (nextX < 0 || nextX >= CENTI_COLS || mushroomAt(nextX, head.y)) {
+            nextX = head.x;
+            nextY = head.y + 1;
+            head.dir *= -1;
+            if (nextY >= CENTI_ROWS) {
+              nextY = CENTI_ROWS - 1;
+            }
+          }
+          head.x = nextX;
+          head.y = nextY;
+          for (let i = 1; i < worm.length; i += 1) {
+            worm[i].x = previous[i - 1].x;
+            worm[i].y = previous[i - 1].y;
+            worm[i].dir = previous[i - 1].dir;
+          }
+        });
+      }
+
+      function hitCentipedeSegment(bullet) {
+        for (let w = 0; w < centipede.worms.length; w += 1) {
+          const worm = centipede.worms[w];
+          for (let i = 0; i < worm.length; i += 1) {
+            const segment = worm[i];
+            const sx = segment.x * CENTI_CELL + CENTI_CELL / 2;
+            const sy = segment.y * CENTI_CELL + CENTI_CELL / 2;
+            if (Math.hypot(bullet.x - sx, bullet.y - sy) < 10) {
+              centipede.mushrooms[segment.y][segment.x] = 4;
+              centipede.score += i === 0 ? 100 : 10;
+              const left = worm.slice(0, i);
+              const right = worm.slice(i + 1);
+              centipede.worms.splice(w, 1);
+              if (left.length) centipede.worms.push(left);
+              if (right.length) {
+                right[0].dir = segment.dir;
+                centipede.worms.push(right);
+              }
+              updateCentipedeHud();
+              return true;
+            }
+          }
+        }
+        return false;
+      }
+
+      function updateCentipede() {
+        if (centipede.mode !== "play") return;
+
+        const playerSpeed = centipedeSettings().player;
+        if (centipedeKeys.left) centipede.player.x -= playerSpeed;
+        if (centipedeKeys.right) centipede.player.x += playerSpeed;
+        if (centipedeKeys.up) centipede.player.y -= playerSpeed;
+        if (centipedeKeys.down) centipede.player.y += playerSpeed;
+        centipede.player.x = Math.max(12, Math.min(centipedeCanvas.width - 12, centipede.player.x));
+        centipede.player.y = Math.max(centipedeCanvas.height - 78, Math.min(centipedeCanvas.height - 16, centipede.player.y));
+        if (centipedeKeys.fire) fireCentipede();
+        if (centipede.cooldown > 0) centipede.cooldown -= 1;
+        if (centipede.invuln > 0) centipede.invuln -= 1;
+
+        centipede.bullets.forEach((bullet) => {
+          bullet.y -= 8;
+        });
+        centipede.bullets = centipede.bullets.filter((bullet) => {
+          if (bullet.y < 0) return false;
+          const cellX = Math.floor(bullet.x / CENTI_CELL);
+          const cellY = Math.floor(bullet.y / CENTI_CELL);
+          if (mushroomAt(cellX, cellY)) {
+            centipede.mushrooms[cellY][cellX] -= 1;
+            if (centipede.mushrooms[cellY][cellX] <= 0) centipede.score += 1;
+            updateCentipedeHud();
+            return false;
+          }
+          return !hitCentipedeSegment(bullet);
+        });
+
+        centipede.tick += 1;
+        if (centipede.tick >= Math.max(3, 8 - centipede.wave + centipedeSettings().speedPad)) {
+          centipede.tick = 0;
+          moveCentipedes();
+        }
+
+        if (centipede.invuln <= 0) {
+          const hit = centipede.worms.some((worm) =>
+            worm.some((segment) => {
+              const sx = segment.x * CENTI_CELL + CENTI_CELL / 2;
+              const sy = segment.y * CENTI_CELL + CENTI_CELL / 2;
+              return Math.hypot(centipede.player.x - sx, centipede.player.y - sy) < 14;
+            })
+          );
+          if (hit) {
+            centipede.lives -= 1;
+            centipede.invuln = 90;
+            centipede.player = { x: 240, y: 480 };
+            updateCentipedeHud();
+            if (centipede.lives <= 0) {
+              centipede.mode = "over";
+              centipedeHintEl.textContent = "Game over. Press Enter to play again.";
+            }
+          }
+        }
+
+        if (centipede.worms.length === 0) {
+          centipede.wave += 1;
+          spawnCentipedeWave();
+        }
+      }
+
+      function drawCentipede() {
+        centipedeCtx.fillStyle = "#07140c";
+        centipedeCtx.fillRect(0, 0, centipedeCanvas.width, centipedeCanvas.height);
+
+        for (let y = 0; y < CENTI_ROWS; y += 1) {
+          for (let x = 0; x < CENTI_COLS; x += 1) {
+            const health = centipede.mushrooms[y][x];
+            if (!health) continue;
+            const cx = x * CENTI_CELL + CENTI_CELL / 2;
+            const cy = y * CENTI_CELL + CENTI_CELL / 2;
+            centipedeCtx.fillStyle = health > 2 ? "#d96bff" : "#8d4dff";
+            centipedeCtx.beginPath();
+            centipedeCtx.arc(cx, cy - 1, 5, Math.PI, 0);
+            centipedeCtx.fill();
+            centipedeCtx.fillStyle = "#f4d7ff";
+            centipedeCtx.fillRect(cx - 1.5, cy, 3, 5);
+          }
+        }
+
+        centipede.worms.forEach((worm) => {
+          worm.forEach((segment, index) => {
+            const cx = segment.x * CENTI_CELL + CENTI_CELL / 2;
+            const cy = segment.y * CENTI_CELL + CENTI_CELL / 2;
+            centipedeCtx.fillStyle = index === 0 ? "#9dff6a" : "#5dcf4a";
+            centipedeCtx.beginPath();
+            centipedeCtx.arc(cx, cy, index === 0 ? 7 : 6, 0, Math.PI * 2);
+            centipedeCtx.fill();
+            if (index === 0) {
+              centipedeCtx.fillStyle = "#07140c";
+              centipedeCtx.fillRect(cx - 3, cy - 2, 2, 2);
+              centipedeCtx.fillRect(cx + 1, cy - 2, 2, 2);
+            }
+          });
+        });
+
+        centipedeCtx.fillStyle = "#f4f7ff";
+        centipede.bullets.forEach((bullet) => {
+          centipedeCtx.fillRect(bullet.x - 1.5, bullet.y - 8, 3, 10);
+        });
+
+        if (centipede.invuln % 10 < 6) {
+          centipedeCtx.fillStyle = "#7de7ff";
+          centipedeCtx.beginPath();
+          centipedeCtx.moveTo(centipede.player.x, centipede.player.y - 10);
+          centipedeCtx.lineTo(centipede.player.x + 10, centipede.player.y + 8);
+          centipedeCtx.lineTo(centipede.player.x - 10, centipede.player.y + 8);
+          centipedeCtx.closePath();
+          centipedeCtx.fill();
+        }
+
+        if (centipede.mode !== "play") {
+          centipedeCtx.fillStyle = "rgba(7, 20, 12, 0.62)";
+          centipedeCtx.fillRect(0, 0, centipedeCanvas.width, centipedeCanvas.height);
+          centipedeCtx.fillStyle = "#eaffd8";
+          centipedeCtx.font = "28px Trebuchet MS, sans-serif";
+          centipedeCtx.textAlign = "center";
+          centipedeCtx.fillText("GAME OVER", centipedeCanvas.width / 2, 240);
+          centipedeCtx.font = "16px Trebuchet MS, sans-serif";
+          centipedeCtx.fillText(`Score ${centipede.score}`, centipedeCanvas.width / 2, 272);
+        }
+      }
+
+      function centipedeLoop() {
+        if (!centipedeRunning) return;
+        updateCentipede();
+        drawCentipede();
+        centipedeAnimationId = requestAnimationFrame(centipedeLoop);
+      }
+
+      function holdCentipede(button, key) {
+        const start = (event) => {
+          event.preventDefault();
+          if (!centipedeRunning) return;
+          if (centipede.mode !== "play") {
+            resetCentipede();
+            centipede.mode = "play";
+            centipedeHintEl.textContent = "Move with arrows or WASD. Space fires.";
+            return;
+          }
+          centipedeKeys[key] = true;
+          if (key === "fire") fireCentipede();
+        };
+        const end = () => {
+          centipedeKeys[key] = false;
+        };
+        button.addEventListener("pointerdown", start);
+        button.addEventListener("pointerup", end);
+        button.addEventListener("pointerleave", end);
+      }
+
+      holdCentipede(document.getElementById("centipede-left"), "left");
+      holdCentipede(document.getElementById("centipede-right"), "right");
+      holdCentipede(document.getElementById("centipede-fire"), "fire");
+
+      centipedeCanvas.addEventListener("pointerdown", () => {
+        if (!centipedeRunning) return;
+        if (centipede.mode !== "play") {
+          resetCentipede();
+          centipede.mode = "play";
+          centipedeHintEl.textContent = "Move with arrows or WASD. Space fires.";
+        } else {
+          fireCentipede();
+        }
+      });
+
+      const asteroidsCanvas = document.getElementById("asteroids-canvas");
+      const asteroidsCtx = asteroidsCanvas.getContext("2d");
+      const asteroidsScoreEl = document.getElementById("asteroids-score");
+      const asteroidsLivesEl = document.getElementById("asteroids-lives");
+      const asteroidsHintEl = document.getElementById("asteroids-hint");
+      const asteroidsKeys = { left: false, right: false, thrust: false, fire: false };
+
+      let asteroidsRunning = false;
+      let asteroidsAnimationId = 0;
+      const asteroids = {
+        mode: "play",
+        score: 0,
+        lives: 3,
+        wave: 1,
+        invuln: 0,
+        cooldown: 0,
+        ship: null,
+        bullets: [],
+        rocks: [],
+      };
+
+      function startAsteroids() {
+        running = false;
+        cancelAnimationFrame(animationId);
+        stopGalagaLoop();
+        stopPackmanLoop();
+        stopCentipedeLoop();
+        stopTetrisLoop();
+        stopBlackjackLoop();
+        homeView.hidden = true;
+        pongView.hidden = true;
+        galagaView.hidden = true;
+        packmanView.hidden = true;
+        centipedeView.hidden = true;
+        tetrisView.hidden = true;
+        blackjackView.hidden = true;
+        asteroidsView.hidden = false;
+        appEl.classList.remove("pong-mode", "galaga-mode", "packman-mode", "centipede-mode", "tetris-mode", "blackjack-mode");
+        appEl.classList.add("asteroids-mode");
+        resetAsteroids();
+        asteroids.mode = "play";
+        asteroidsRunning = true;
+        asteroidsHintEl.textContent = "Rotate with A/D or arrows. Up thrusts. Space fires.";
+        asteroidsLoop();
+      }
+
+      function stopAsteroidsLoop() {
+        asteroidsRunning = false;
+        cancelAnimationFrame(asteroidsAnimationId);
+        asteroidsKeys.left = false;
+        asteroidsKeys.right = false;
+        asteroidsKeys.thrust = false;
+        asteroidsKeys.fire = false;
+      }
+
+      function stopAsteroids() {
+        stopAsteroidsLoop();
+        showHome();
+      }
+
+      const ASTEROIDS_DIFFICULTY = {
+        1: { lives: 4, rocks: 2, speed: 0.7 },
+        2: { lives: 3, rocks: 3, speed: 1 },
+        3: { lives: 2, rocks: 5, speed: 1.35 },
+      };
+
+      function asteroidsSettings() {
+        return ASTEROIDS_DIFFICULTY[Number(asteroidsDifficultyEl.value)] || ASTEROIDS_DIFFICULTY[2];
+      }
+
+      function updateAsteroidsDifficultyLabel() {
+        asteroidsDifficultyLabel.textContent = DIFFICULTY_LABELS[Number(asteroidsDifficultyEl.value)] || "Normal";
+      }
+
+      asteroidsDifficultyEl.addEventListener("input", () => {
+        updateAsteroidsDifficultyLabel();
+        if (!asteroidsRunning) return;
+        resetAsteroids();
+        asteroids.mode = "play";
+        asteroidsHintEl.textContent = "Rotate with A/D or arrows. Up thrusts. Space fires.";
+      });
+      updateAsteroidsDifficultyLabel();
+
+      function resetAsteroids() {
+        const settings = asteroidsSettings();
+        asteroids.score = 0;
+        asteroids.lives = settings.lives;
+        asteroids.wave = 1;
+        asteroids.invuln = 90;
+        spawnAsteroidsWave();
+        updateAsteroidsHud();
+      }
+
+      function updateAsteroidsHud() {
+        asteroidsScoreEl.textContent = `SCORE ${asteroids.score}`;
+        asteroidsLivesEl.textContent = `LIVES ${asteroids.lives}`;
+      }
+
+      function spawnAsteroidsWave() {
+        asteroids.ship = {
+          x: asteroidsCanvas.width / 2,
+          y: asteroidsCanvas.height / 2,
+          vx: 0,
+          vy: 0,
+          angle: -Math.PI / 2,
+        };
+        asteroids.bullets = [];
+        asteroids.rocks = [];
+        const count = asteroidsSettings().rocks + asteroids.wave;
+        for (let i = 0; i < count; i += 1) {
+          asteroids.rocks.push(makeRock(3));
+        }
+      }
+
+      function makeRock(size, x, y) {
+        const radius = size === 3 ? 34 : size === 2 ? 22 : 12;
+        let rx = x;
+        let ry = y;
+        if (rx == null) {
+          do {
+            rx = Math.random() * asteroidsCanvas.width;
+            ry = Math.random() * asteroidsCanvas.height;
+          } while (Math.hypot(rx - asteroidsCanvas.width / 2, ry - asteroidsCanvas.height / 2) < 90);
+        }
+        const speed = ((4 - size) * 0.45 + Math.random() * 0.6) * asteroidsSettings().speed;
+        const dir = Math.random() * Math.PI * 2;
+        const points = Array.from({ length: 9 }, () => 0.72 + Math.random() * 0.4);
+        return { x: rx, y: ry, vx: Math.cos(dir) * speed, vy: Math.sin(dir) * speed, size, radius, points, spin: (Math.random() - 0.5) * 0.04, rot: 0 };
+      }
+
+      function wrapCoord(value, max) {
+        if (value < 0) return value + max;
+        if (value > max) return value - max;
+        return value;
+      }
+
+      function fireAsteroids() {
+        if (!asteroidsRunning || asteroids.mode !== "play" || asteroids.cooldown > 0) return;
+        const ship = asteroids.ship;
+        asteroids.bullets.push({
+          x: ship.x + Math.cos(ship.angle) * 14,
+          y: ship.y + Math.sin(ship.angle) * 14,
+          vx: Math.cos(ship.angle) * 7 + ship.vx,
+          vy: Math.sin(ship.angle) * 7 + ship.vy,
+          life: 50,
+        });
+        asteroids.cooldown = 12;
+      }
+
+      function updateAsteroids() {
+        if (asteroids.mode !== "play") return;
+        const ship = asteroids.ship;
+        if (asteroidsKeys.left) ship.angle -= 0.07;
+        if (asteroidsKeys.right) ship.angle += 0.07;
+        if (asteroidsKeys.thrust) {
+          ship.vx += Math.cos(ship.angle) * 0.12;
+          ship.vy += Math.sin(ship.angle) * 0.12;
+        }
+        if (asteroidsKeys.fire) fireAsteroids();
+        ship.vx *= 0.99;
+        ship.vy *= 0.99;
+        ship.x = wrapCoord(ship.x + ship.vx, asteroidsCanvas.width);
+        ship.y = wrapCoord(ship.y + ship.vy, asteroidsCanvas.height);
+        if (asteroids.cooldown > 0) asteroids.cooldown -= 1;
+        if (asteroids.invuln > 0) asteroids.invuln -= 1;
+
+        asteroids.bullets.forEach((bullet) => {
+          bullet.x = wrapCoord(bullet.x + bullet.vx, asteroidsCanvas.width);
+          bullet.y = wrapCoord(bullet.y + bullet.vy, asteroidsCanvas.height);
+          bullet.life -= 1;
+        });
+        asteroids.bullets = asteroids.bullets.filter((bullet) => bullet.life > 0);
+
+        asteroids.rocks.forEach((rock) => {
+          rock.x = wrapCoord(rock.x + rock.vx, asteroidsCanvas.width);
+          rock.y = wrapCoord(rock.y + rock.vy, asteroidsCanvas.height);
+          rock.rot += rock.spin;
+        });
+
+        asteroids.bullets.forEach((bullet) => {
+          asteroids.rocks.forEach((rock) => {
+            if (bullet.life <= 0) return;
+            if (Math.hypot(bullet.x - rock.x, bullet.y - rock.y) < rock.radius) {
+              bullet.life = 0;
+              rock.dead = true;
+              asteroids.score += rock.size === 3 ? 20 : rock.size === 2 ? 50 : 100;
+              if (rock.size > 1) {
+                asteroids.rocks.push(makeRock(rock.size - 1, rock.x, rock.y));
+                asteroids.rocks.push(makeRock(rock.size - 1, rock.x, rock.y));
+              }
+              updateAsteroidsHud();
+            }
+          });
+        });
+        asteroids.rocks = asteroids.rocks.filter((rock) => !rock.dead);
+
+        if (asteroids.invuln <= 0) {
+          const hit = asteroids.rocks.some((rock) => Math.hypot(ship.x - rock.x, ship.y - rock.y) < rock.radius + 8);
+          if (hit) {
+            asteroids.lives -= 1;
+            asteroids.invuln = 100;
+            ship.x = asteroidsCanvas.width / 2;
+            ship.y = asteroidsCanvas.height / 2;
+            ship.vx = 0;
+            ship.vy = 0;
+            updateAsteroidsHud();
+            if (asteroids.lives <= 0) {
+              asteroids.mode = "over";
+              asteroidsHintEl.textContent = "Game over. Press Enter to play again.";
+            }
+          }
+        }
+
+        if (asteroids.rocks.length === 0) {
+          asteroids.wave += 1;
+          spawnAsteroidsWave();
+        }
+      }
+
+      function drawAsteroids() {
+        asteroidsCtx.fillStyle = "#05070f";
+        asteroidsCtx.fillRect(0, 0, asteroidsCanvas.width, asteroidsCanvas.height);
+        asteroidsCtx.fillStyle = "#dfe7ff";
+        for (let i = 0; i < 40; i += 1) {
+          asteroidsCtx.fillRect((i * 97) % asteroidsCanvas.width, (i * 53) % asteroidsCanvas.height, 1.5, 1.5);
+        }
+
+        asteroids.rocks.forEach((rock) => {
+          asteroidsCtx.strokeStyle = "#c9d4ff";
+          asteroidsCtx.beginPath();
+          rock.points.forEach((scale, index) => {
+            const angle = rock.rot + (index / rock.points.length) * Math.PI * 2;
+            const x = rock.x + Math.cos(angle) * rock.radius * scale;
+            const y = rock.y + Math.sin(angle) * rock.radius * scale;
+            if (index === 0) asteroidsCtx.moveTo(x, y);
+            else asteroidsCtx.lineTo(x, y);
+          });
+          asteroidsCtx.closePath();
+          asteroidsCtx.stroke();
+        });
+
+        asteroidsCtx.fillStyle = "#9dffd4";
+        asteroids.bullets.forEach((bullet) => {
+          asteroidsCtx.fillRect(bullet.x - 1.5, bullet.y - 1.5, 3, 3);
+        });
+
+        if (asteroids.invuln % 10 < 6) {
+          const ship = asteroids.ship;
+          asteroidsCtx.save();
+          asteroidsCtx.translate(ship.x, ship.y);
+          asteroidsCtx.rotate(ship.angle);
+          asteroidsCtx.strokeStyle = "#7de7ff";
+          asteroidsCtx.beginPath();
+          asteroidsCtx.moveTo(14, 0);
+          asteroidsCtx.lineTo(-10, 9);
+          asteroidsCtx.lineTo(-6, 0);
+          asteroidsCtx.lineTo(-10, -9);
+          asteroidsCtx.closePath();
+          asteroidsCtx.stroke();
+          if (asteroidsKeys.thrust) {
+            asteroidsCtx.strokeStyle = "#ffb15b";
+            asteroidsCtx.beginPath();
+            asteroidsCtx.moveTo(-8, 0);
+            asteroidsCtx.lineTo(-16, 0);
+            asteroidsCtx.stroke();
+          }
+          asteroidsCtx.restore();
+        }
+
+        if (asteroids.mode !== "play") {
+          asteroidsCtx.fillStyle = "rgba(5, 7, 15, 0.62)";
+          asteroidsCtx.fillRect(0, 0, asteroidsCanvas.width, asteroidsCanvas.height);
+          asteroidsCtx.fillStyle = "#eef3ff";
+          asteroidsCtx.font = "28px Trebuchet MS, sans-serif";
+          asteroidsCtx.textAlign = "center";
+          asteroidsCtx.fillText("GAME OVER", asteroidsCanvas.width / 2, 230);
+          asteroidsCtx.font = "16px Trebuchet MS, sans-serif";
+          asteroidsCtx.fillText(`Score ${asteroids.score}`, asteroidsCanvas.width / 2, 262);
+        }
+      }
+
+      function asteroidsLoop() {
+        if (!asteroidsRunning) return;
+        updateAsteroids();
+        drawAsteroids();
+        asteroidsAnimationId = requestAnimationFrame(asteroidsLoop);
+      }
+
+      function holdAsteroids(button, key) {
+        const start = (event) => {
+          event.preventDefault();
+          if (!asteroidsRunning) return;
+          if (asteroids.mode !== "play") {
+            resetAsteroids();
+            asteroids.mode = "play";
+            asteroidsHintEl.textContent = "Rotate with A/D or arrows. Up thrusts. Space fires.";
+            return;
+          }
+          asteroidsKeys[key] = true;
+          if (key === "fire") fireAsteroids();
+        };
+        const end = () => {
+          asteroidsKeys[key] = false;
+        };
+        button.addEventListener("pointerdown", start);
+        button.addEventListener("pointerup", end);
+        button.addEventListener("pointerleave", end);
+      }
+
+      holdAsteroids(document.getElementById("asteroids-left"), "left");
+      holdAsteroids(document.getElementById("asteroids-right"), "right");
+      holdAsteroids(document.getElementById("asteroids-thrust"), "thrust");
+      holdAsteroids(document.getElementById("asteroids-fire"), "fire");
+
+      const tetrisCanvas = document.getElementById("tetris-canvas");
+      const tetrisCtx = tetrisCanvas.getContext("2d");
+      const tetrisScoreEl = document.getElementById("tetris-score");
+      const tetrisLinesEl = document.getElementById("tetris-lines");
+      const tetrisHintEl = document.getElementById("tetris-hint");
+      const TETRIS_COLS = 10;
+      const TETRIS_ROWS = 20;
+      const TETRIS_CELL = 24;
+      const TETROMINOES = {
+        I: { color: "#7de7ff", shapes: [[[1, 1, 1, 1]], [[1], [1], [1], [1]]] },
+        O: { color: "#ffe14a", shapes: [[[1, 1], [1, 1]]] },
+        T: { color: "#c792ff", shapes: [[[0, 1, 0], [1, 1, 1]], [[1, 0], [1, 1], [1, 0]], [[1, 1, 1], [0, 1, 0]], [[0, 1], [1, 1], [0, 1]]] },
+        S: { color: "#7dff9a", shapes: [[[0, 1, 1], [1, 1, 0]], [[1, 0], [1, 1], [0, 1]]] },
+        Z: { color: "#ff6b8a", shapes: [[[1, 1, 0], [0, 1, 1]], [[0, 1], [1, 1], [1, 0]]] },
+        J: { color: "#6d86ff", shapes: [[[1, 0, 0], [1, 1, 1]], [[1, 1], [1, 0], [1, 0]], [[1, 1, 1], [0, 0, 1]], [[0, 1], [0, 1], [1, 1]]] },
+        L: { color: "#ffb15b", shapes: [[[0, 0, 1], [1, 1, 1]], [[1, 0], [1, 0], [1, 1]], [[1, 1, 1], [1, 0, 0]], [[1, 1], [0, 1], [0, 1]]] },
+      };
+      const TETRIS_TYPES = Object.keys(TETROMINOES);
+
+      let tetrisRunning = false;
+      let tetrisAnimationId = 0;
+      const tetris = {
+        mode: "play",
+        score: 0,
+        lines: 0,
+        dropTimer: 0,
+        board: [],
+        piece: null,
+        next: "T",
+      };
+
+      function startTetris() {
+        running = false;
+        cancelAnimationFrame(animationId);
+        stopGalagaLoop();
+        stopPackmanLoop();
+        stopCentipedeLoop();
+        stopAsteroidsLoop();
+        stopBlackjackLoop();
+        homeView.hidden = true;
+        pongView.hidden = true;
+        galagaView.hidden = true;
+        packmanView.hidden = true;
+        centipedeView.hidden = true;
+        asteroidsView.hidden = true;
+        blackjackView.hidden = true;
+        tetrisView.hidden = false;
+        appEl.classList.remove("pong-mode", "galaga-mode", "packman-mode", "centipede-mode", "asteroids-mode", "blackjack-mode");
+        appEl.classList.add("tetris-mode");
+        resetTetris();
+        tetris.mode = "play";
+        tetrisRunning = true;
+        tetrisHintEl.textContent = "Move with arrows. Up rotates. Space drops.";
+        tetrisLoop();
+      }
+
+      function stopTetrisLoop() {
+        tetrisRunning = false;
+        cancelAnimationFrame(tetrisAnimationId);
+      }
+
+      function stopTetris() {
+        stopTetrisLoop();
+        showHome();
+      }
+
+      const TETRIS_DIFFICULTY = {
+        1: { drop: 64, minDrop: 18 },
+        2: { drop: 48, minDrop: 12 },
+        3: { drop: 28, minDrop: 8 },
+      };
+
+      function tetrisSettings() {
+        return TETRIS_DIFFICULTY[Number(tetrisDifficultyEl.value)] || TETRIS_DIFFICULTY[2];
+      }
+
+      function updateTetrisDifficultyLabel() {
+        tetrisDifficultyLabel.textContent = DIFFICULTY_LABELS[Number(tetrisDifficultyEl.value)] || "Normal";
+      }
+
+      tetrisDifficultyEl.addEventListener("input", () => {
+        updateTetrisDifficultyLabel();
+        if (!tetrisRunning) return;
+        resetTetris();
+        tetris.mode = "play";
+        tetrisHintEl.textContent = "Move with arrows. Up rotates. Space drops.";
+      });
+      updateTetrisDifficultyLabel();
+
+      function resetTetris() {
+        tetris.score = 0;
+        tetris.lines = 0;
+        tetris.dropTimer = 0;
+        tetris.board = Array.from({ length: TETRIS_ROWS }, () => Array(TETRIS_COLS).fill(""));
+        tetris.next = randomTetromino();
+        spawnTetrisPiece();
+        updateTetrisHud();
+      }
+
+      function updateTetrisHud() {
+        tetrisScoreEl.textContent = `SCORE ${tetris.score}`;
+        tetrisLinesEl.textContent = `LINES ${tetris.lines}`;
+      }
+
+      function randomTetromino() {
+        return TETRIS_TYPES[Math.floor(Math.random() * TETRIS_TYPES.length)];
+      }
+
+      function spawnTetrisPiece() {
+        const type = tetris.next;
+        tetris.next = randomTetromino();
+        tetris.piece = { type, rotation: 0, x: 3, y: 0 };
+        if (tetrisCollides(tetris.piece, 0, 0, 0)) {
+          tetris.mode = "over";
+          tetrisHintEl.textContent = "Game over. Press Enter to play again.";
+        }
+      }
+
+      function tetrisShape(piece) {
+        const shapes = TETROMINOES[piece.type].shapes;
+        return shapes[piece.rotation % shapes.length];
+      }
+
+      function tetrisCollides(piece, dx, dy, dRot) {
+        const test = { ...piece, rotation: piece.rotation + dRot, x: piece.x + dx, y: piece.y + dy };
+        const shape = tetrisShape(test);
+        for (let y = 0; y < shape.length; y += 1) {
+          for (let x = 0; x < shape[y].length; x += 1) {
+            if (!shape[y][x]) continue;
+            const boardX = test.x + x;
+            const boardY = test.y + y;
+            if (boardX < 0 || boardX >= TETRIS_COLS || boardY >= TETRIS_ROWS) return true;
+            if (boardY >= 0 && tetris.board[boardY][boardX]) return true;
+          }
+        }
+        return false;
+      }
+
+      function moveTetris(dx, dy) {
+        if (!tetris.piece || tetris.mode !== "play") return false;
+        if (tetrisCollides(tetris.piece, dx, dy, 0)) return false;
+        tetris.piece.x += dx;
+        tetris.piece.y += dy;
+        return true;
+      }
+
+      function rotateTetris() {
+        if (!tetris.piece || tetris.mode !== "play") return;
+        const kicks = [0, -1, 1, -2, 2];
+        for (const kick of kicks) {
+          if (!tetrisCollides(tetris.piece, kick, 0, 1)) {
+            tetris.piece.rotation += 1;
+            tetris.piece.x += kick;
+            return;
+          }
+        }
+      }
+
+      function lockTetrisPiece() {
+        const shape = tetrisShape(tetris.piece);
+        const color = TETROMINOES[tetris.piece.type].color;
+        shape.forEach((row, y) => {
+          row.forEach((cell, x) => {
+            if (!cell) return;
+            const boardY = tetris.piece.y + y;
+            const boardX = tetris.piece.x + x;
+            if (boardY >= 0) tetris.board[boardY][boardX] = color;
+          });
+        });
+        let cleared = 0;
+        tetris.board = tetris.board.filter((row) => {
+          if (row.every(Boolean)) {
+            cleared += 1;
+            return false;
+          }
+          return true;
+        });
+        while (tetris.board.length < TETRIS_ROWS) {
+          tetris.board.unshift(Array(TETRIS_COLS).fill(""));
+        }
+        if (cleared) {
+          tetris.lines += cleared;
+          tetris.score += [0, 100, 300, 500, 800][cleared];
+          updateTetrisHud();
+        }
+        spawnTetrisPiece();
+      }
+
+      function hardDropTetris() {
+        if (!tetris.piece || tetris.mode !== "play") return;
+        while (moveTetris(0, 1)) {
+          tetris.score += 1;
+        }
+        updateTetrisHud();
+        lockTetrisPiece();
+      }
+
+      function updateTetris() {
+        if (tetris.mode !== "play") return;
+        tetris.dropTimer += 1;
+        const settings = tetrisSettings();
+        const speed = Math.max(settings.minDrop, settings.drop - Math.floor(tetris.lines / 5) * 4);
+        if (tetris.dropTimer >= speed) {
+          tetris.dropTimer = 0;
+          if (!moveTetris(0, 1)) lockTetrisPiece();
+        }
+      }
+
+      function drawTetrisCell(x, y, color, offsetX) {
+        tetrisCtx.fillStyle = color;
+        tetrisCtx.fillRect(offsetX + x * TETRIS_CELL + 1, y * TETRIS_CELL + 1, TETRIS_CELL - 2, TETRIS_CELL - 2);
+      }
+
+      function drawTetris() {
+        tetrisCtx.fillStyle = "#080914";
+        tetrisCtx.fillRect(0, 0, tetrisCanvas.width, tetrisCanvas.height);
+        tetrisCtx.fillStyle = "#101427";
+        tetrisCtx.fillRect(0, 0, TETRIS_COLS * TETRIS_CELL, TETRIS_ROWS * TETRIS_CELL);
+
+        tetris.board.forEach((row, y) => {
+          row.forEach((color, x) => {
+            if (color) drawTetrisCell(x, y, color, 0);
+          });
+        });
+
+        if (tetris.piece && tetris.mode === "play") {
+          const shape = tetrisShape(tetris.piece);
+          const color = TETROMINOES[tetris.piece.type].color;
+          shape.forEach((row, y) => {
+            row.forEach((cell, x) => {
+              if (cell && tetris.piece.y + y >= 0) drawTetrisCell(tetris.piece.x + x, tetris.piece.y + y, color, 0);
+            });
+          });
+        }
+
+        tetrisCtx.fillStyle = "#a9b6de";
+        tetrisCtx.font = "14px Trebuchet MS, sans-serif";
+        tetrisCtx.fillText("NEXT", 258, 28);
+        const nextShape = TETROMINOES[tetris.next].shapes[0];
+        nextShape.forEach((row, y) => {
+          row.forEach((cell, x) => {
+            if (cell) drawTetrisCell(x, y + 2, TETROMINOES[tetris.next].color, 250);
+          });
+        });
+
+        if (tetris.mode !== "play") {
+          tetrisCtx.fillStyle = "rgba(8, 9, 20, 0.62)";
+          tetrisCtx.fillRect(0, 0, tetrisCanvas.width, tetrisCanvas.height);
+          tetrisCtx.fillStyle = "#eef3ff";
+          tetrisCtx.font = "28px Trebuchet MS, sans-serif";
+          tetrisCtx.textAlign = "center";
+          tetrisCtx.fillText("GAME OVER", tetrisCanvas.width / 2, 230);
+          tetrisCtx.font = "16px Trebuchet MS, sans-serif";
+          tetrisCtx.fillText(`Score ${tetris.score}`, tetrisCanvas.width / 2, 262);
+          tetrisCtx.textAlign = "left";
+        }
+      }
+
+      function tetrisLoop() {
+        if (!tetrisRunning) return;
+        updateTetris();
+        drawTetris();
+        tetrisAnimationId = requestAnimationFrame(tetrisLoop);
+      }
+
+      function bindTetrisPad(id, action) {
+        document.getElementById(id).addEventListener("pointerdown", (event) => {
+          event.preventDefault();
+          if (!tetrisRunning) return;
+          if (tetris.mode !== "play") {
+            resetTetris();
+            tetris.mode = "play";
+            tetrisHintEl.textContent = "Move with arrows. Up rotates. Space drops.";
+            return;
+          }
+          action();
+        });
+      }
+
+      bindTetrisPad("tetris-left", () => moveTetris(-1, 0));
+      bindTetrisPad("tetris-right", () => moveTetris(1, 0));
+      bindTetrisPad("tetris-rotate", rotateTetris);
+      bindTetrisPad("tetris-down", () => {
+        if (moveTetris(0, 1)) {
+          tetris.score += 1;
+          updateTetrisHud();
+        }
+      });
+
+      const BJ_SUITS = ["♠", "♥", "♦", "♣"];
+      const BJ_RANKS = ["A", "2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K"];
+      const BJ_MIN_BET = 10;
+      const BLACKJACK_DIFFICULTY = {
+        1: { chips: 150, hitSoft17: false, blackjackPay: 1.5, dealerWinsTies: false },
+        2: { chips: 100, hitSoft17: false, blackjackPay: 1.5, dealerWinsTies: false },
+        3: { chips: 80, hitSoft17: true, blackjackPay: 1, dealerWinsTies: true },
+      };
+
+      function blackjackSettings() {
+        return BLACKJACK_DIFFICULTY[Number(blackjackDifficultyEl.value)] || BLACKJACK_DIFFICULTY[2];
+      }
+
+      function updateBlackjackDifficultyLabel() {
+        blackjackDifficultyLabel.textContent = DIFFICULTY_LABELS[Number(blackjackDifficultyEl.value)] || "Normal";
+      }
+
+      blackjackDifficultyEl.addEventListener("input", () => {
+        updateBlackjackDifficultyLabel();
+        if (!blackjackRunning) return;
+        if (blackjack.players.length) openBlackjackTable(blackjack.players.length);
+        else showBlackjackSetup();
+      });
+      updateBlackjackDifficultyLabel();
+      let blackjackRunning = false;
+      const blackjack = {
+        phase: "setup",
+        shoe: [],
+        dealer: [],
+        hideHole: true,
+        players: [],
+        turn: 0,
+        handTurn: 0,
+        bettor: 0,
+      };
+
+      function startBlackjack() {
+        running = false;
+        cancelAnimationFrame(animationId);
+        stopGalagaLoop();
+        stopPackmanLoop();
+        stopCentipedeLoop();
+        stopAsteroidsLoop();
+        stopTetrisLoop();
+        homeView.hidden = true;
+        pongView.hidden = true;
+        galagaView.hidden = true;
+        packmanView.hidden = true;
+        centipedeView.hidden = true;
+        asteroidsView.hidden = true;
+        tetrisView.hidden = true;
+        blackjackView.hidden = false;
+        appEl.classList.remove("pong-mode", "galaga-mode", "packman-mode", "centipede-mode", "asteroids-mode", "tetris-mode");
+        appEl.classList.add("blackjack-mode");
+        blackjackRunning = true;
+        showBlackjackSetup();
+      }
+
+      function stopBlackjackLoop() {
+        blackjackRunning = false;
+      }
+
+      function stopBlackjack() {
+        stopBlackjackLoop();
+        showHome();
+      }
+
+      function showBlackjackSetup() {
+        blackjack.phase = "setup";
+        blackjack.players = [];
+        blackjack.dealer = [];
+        blackjackSetupEl.hidden = false;
+        blackjackTableEl.hidden = true;
+        blackjackNewBtn.hidden = true;
+        blackjackHintEl.textContent = "Fake chips only. Several players can sit against the house.";
+      }
+
+      function openBlackjackTable(count) {
+        blackjack.players = Array.from({ length: count }, (_, index) => ({
+          name: `Player ${index + 1}`,
+          chips: blackjackSettings().chips,
+          bet: 0,
+          hands: [],
+          status: "",
+          done: false,
+        }));
+        blackjack.shoe = [];
+        blackjackSetupEl.hidden = true;
+        blackjackTableEl.hidden = false;
+        blackjackNewBtn.hidden = false;
+        startBlackjackBetting();
+      }
+
+      function startBlackjackBetting() {
+        blackjack.phase = "bet";
+        blackjack.dealer = [];
+        blackjack.hideHole = true;
+        blackjack.turn = 0;
+        blackjack.handTurn = 0;
+        blackjack.players.forEach((player) => {
+          player.hands = [];
+          player.bet = 0;
+          player.status = player.chips > 0 ? "" : "Out of chips";
+          player.done = player.chips <= 0;
+        });
+        blackjack.bettor = blackjack.players.findIndex((player) => player.chips > 0);
+        if (blackjack.bettor === -1) {
+          blackjack.phase = "broke";
+          blackjackHintEl.textContent = "Every player is out of chips. Start a new table to play again.";
+          renderBlackjack();
+          return;
+        }
+        blackjackHintEl.textContent = `${blackjack.players[blackjack.bettor].name}, place a fake bet.`;
+        renderBlackjack();
+      }
+
+      function placeBlackjackBet(amount) {
+        if (blackjack.phase !== "bet") return;
+        const player = blackjack.players[blackjack.bettor];
+        const bet = Math.min(amount, player.chips);
+        if (bet <= 0) return;
+        player.bet = bet;
+        player.status = `Bet ${bet}`;
+        const next = blackjack.players.findIndex((entry, index) => index > blackjack.bettor && entry.chips > 0);
+        if (next === -1) {
+          dealBlackjack();
+          return;
+        }
+        blackjack.bettor = next;
+        blackjackHintEl.textContent = `${blackjack.players[blackjack.bettor].name}, place a fake bet.`;
+        renderBlackjack();
+      }
+
+      function dealBlackjack() {
+        blackjack.phase = "play";
+        blackjack.hideHole = true;
+        blackjack.handTurn = 0;
+        blackjack.players.forEach((player) => {
+          player.hands = [];
+          player.done = player.bet <= 0;
+          player.status = "";
+          if (player.bet > 0) {
+            player.hands = [{
+              cards: [drawBlackjackCard(), drawBlackjackCard()],
+              bet: player.bet,
+              status: "",
+              done: false,
+              fromSplit: false,
+            }];
+          }
+        });
+        blackjack.dealer = [drawBlackjackCard(), drawBlackjackCard()];
+        const allNaturals = blackjack.players.every((player) => player.done || isNaturalBlackjack(player.hands[0]));
+        if (isBlackjack(blackjack.dealer) || allNaturals) {
+          finishBlackjackRound();
+          return;
+        }
+        blackjack.players.forEach((player) => {
+          if (player.hands[0] && isNaturalBlackjack(player.hands[0])) {
+            player.hands[0].done = true;
+            player.hands[0].status = "Blackjack";
+            player.done = true;
+          }
+        });
+        blackjack.turn = blackjack.players.findIndex((player) => player.hands[0] && !player.hands[0].done);
+        if (blackjack.turn === -1) {
+          finishBlackjackRound();
+          return;
+        }
+        blackjackHintEl.textContent = blackjackTurnHint();
+        renderBlackjack();
+      }
+
+      function currentBlackjackPlayer() {
+        return blackjack.players[blackjack.turn];
+      }
+
+      function currentBlackjackHand() {
+        const player = currentBlackjackPlayer();
+        return player ? player.hands[blackjack.handTurn] : null;
+      }
+
+      function committedBlackjackBets(player) {
+        return player.hands.reduce((sum, hand) => sum + hand.bet, 0);
+      }
+
+      function splitRank(card) {
+        if (card.rank === "A") return "A";
+        if (card.rank === "10" || card.rank === "J" || card.rank === "Q" || card.rank === "K") return "10";
+        return card.rank;
+      }
+
+      function canSplitBlackjack() {
+        const player = currentBlackjackPlayer();
+        const hand = currentBlackjackHand();
+        if (!player || !hand || hand.cards.length !== 2 || player.hands.length >= 4) return false;
+        return splitRank(hand.cards[0]) === splitRank(hand.cards[1]) && player.chips >= committedBlackjackBets(player) + player.bet;
+      }
+
+      function canDoubleBlackjack() {
+        const player = currentBlackjackPlayer();
+        const hand = currentBlackjackHand();
+        if (!player || !hand) return false;
+        return hand.cards.length === 2 && player.chips >= committedBlackjackBets(player) + hand.bet;
+      }
+
+      function isNaturalBlackjack(hand) {
+        return Boolean(hand) && !hand.fromSplit && isBlackjack(hand.cards);
+      }
+
+      function blackjackTurnHint() {
+        const player = currentBlackjackPlayer();
+        const handName = player.hands.length > 1 ? `${player.name}, hand ${blackjack.handTurn + 1}` : player.name;
+        const actions = ["hit", "stand"];
+        if (canDoubleBlackjack()) actions.push("double");
+        if (canSplitBlackjack()) actions.push("split");
+        return `${handName}: ${actions.join(", ")}.`;
+      }
+
+      function finishBlackjackHandIfNeeded(hand) {
+        const total = handValue(hand.cards);
+        if (total > 21) {
+          hand.done = true;
+          hand.status = "Bust";
+          return true;
+        }
+        if (total === 21) {
+          hand.done = true;
+          hand.status = isNaturalBlackjack(hand) ? "Blackjack" : "21";
+          return true;
+        }
+        return false;
+      }
+
+      function hitBlackjack() {
+        if (blackjack.phase !== "play") return;
+        const hand = currentBlackjackHand();
+        hand.cards.push(drawBlackjackCard());
+        if (finishBlackjackHandIfNeeded(hand)) {
+          advanceBlackjackTurn();
+          return;
+        }
+        blackjackHintEl.textContent = blackjackTurnHint();
+        renderBlackjack();
+      }
+
+      function standBlackjack() {
+        if (blackjack.phase !== "play") return;
+        const hand = currentBlackjackHand();
+        hand.done = true;
+        hand.status = "Stand";
+        advanceBlackjackTurn();
+      }
+
+      function doubleBlackjack() {
+        if (blackjack.phase !== "play" || !canDoubleBlackjack()) return;
+        const hand = currentBlackjackHand();
+        hand.bet *= 2;
+        hand.cards.push(drawBlackjackCard());
+        hand.done = true;
+        hand.status = handValue(hand.cards) > 21 ? "Bust" : `Double ${hand.bet}`;
+        advanceBlackjackTurn();
+      }
+
+      function splitBlackjack() {
+        if (blackjack.phase !== "play" || !canSplitBlackjack()) return;
+        const player = currentBlackjackPlayer();
+        const hand = currentBlackjackHand();
+        const moved = hand.cards.pop();
+        const splitAces = hand.cards[0].rank === "A";
+        hand.fromSplit = true;
+        const newHand = {
+          cards: [moved],
+          bet: player.bet,
+          status: "",
+          done: false,
+          fromSplit: true,
+        };
+        hand.cards.push(drawBlackjackCard());
+        newHand.cards.push(drawBlackjackCard());
+        player.hands.splice(blackjack.handTurn + 1, 0, newHand);
+        if (splitAces) {
+          hand.done = true;
+          hand.status = "Split aces";
+          newHand.done = true;
+          newHand.status = "Split aces";
+          advanceBlackjackTurn();
+          return;
+        }
+        if (finishBlackjackHandIfNeeded(hand)) {
+          advanceBlackjackTurn();
+          return;
+        }
+        blackjackHintEl.textContent = blackjackTurnHint();
+        renderBlackjack();
+      }
+
+      function advanceBlackjackTurn() {
+        const player = currentBlackjackPlayer();
+        if (player) {
+          const nextHand = player.hands.findIndex((hand, index) => index > blackjack.handTurn && !hand.done);
+          if (nextHand !== -1) {
+            blackjack.handTurn = nextHand;
+            blackjackHintEl.textContent = blackjackTurnHint();
+            renderBlackjack();
+            return;
+          }
+          player.done = player.hands.every((hand) => hand.done);
+        }
+        const next = blackjack.players.findIndex((entry, index) => index > blackjack.turn && entry.hands.some((hand) => !hand.done));
+        if (next === -1) {
+          finishBlackjackRound();
+          return;
+        }
+        blackjack.turn = next;
+        blackjack.handTurn = blackjack.players[next].hands.findIndex((hand) => !hand.done);
+        blackjackHintEl.textContent = blackjackTurnHint();
+        renderBlackjack();
+      }
+
+      function finishBlackjackRound() {
+        blackjack.phase = "settle";
+        blackjack.hideHole = false;
+        const dealerNatural = isBlackjack(blackjack.dealer);
+        const anyLive = blackjack.players.some((player) =>
+          player.hands.some((hand) => hand.bet > 0 && handValue(hand.cards) <= 21 && !isNaturalBlackjack(hand))
+        );
+        if (!dealerNatural && anyLive) {
+          const settings = blackjackSettings();
+          while (handValue(blackjack.dealer) < 17 || (settings.hitSoft17 && isSoftSeventeen(blackjack.dealer))) {
+            blackjack.dealer.push(drawBlackjackCard());
+          }
+        }
+        const dealerTotal = handValue(blackjack.dealer);
+        blackjack.players.forEach((player) => {
+          player.hands.forEach((hand) => {
+            if (hand.bet <= 0) return;
+            const total = handValue(hand.cards);
+            const playerNatural = isNaturalBlackjack(hand);
+            if (total > 21) {
+              player.chips -= hand.bet;
+              hand.status = `Lost ${hand.bet}`;
+            } else if (playerNatural && !dealerNatural) {
+              const win = Math.floor(hand.bet * blackjackSettings().blackjackPay);
+              player.chips += win;
+              hand.status = `Blackjack +${win}`;
+            } else if (dealerNatural && !playerNatural) {
+              player.chips -= hand.bet;
+              hand.status = `Lost ${hand.bet}`;
+            } else if (dealerTotal > 21 || total > dealerTotal) {
+              player.chips += hand.bet;
+              hand.status = `Won ${hand.bet}`;
+            } else if (total < dealerTotal) {
+              player.chips -= hand.bet;
+              hand.status = `Lost ${hand.bet}`;
+            } else if (blackjackSettings().dealerWinsTies) {
+              player.chips -= hand.bet;
+              hand.status = `Lost ${hand.bet}`;
+            } else {
+              hand.status = "Push";
+            }
+            hand.done = true;
+          });
+          player.done = true;
+        });
+        blackjackHintEl.textContent = "Round over. Deal the next hand when you are ready.";
+        renderBlackjack();
+      }
+
+      function drawBlackjackCard() {
+        if (blackjack.shoe.length < 20) shuffleBlackjackShoe();
+        return blackjack.shoe.pop();
+      }
+
+      function shuffleBlackjackShoe() {
+        const shoe = [];
+        for (let deck = 0; deck < 6; deck += 1) {
+          BJ_SUITS.forEach((suit) => {
+            BJ_RANKS.forEach((rank) => shoe.push({ rank, suit }));
+          });
+        }
+        for (let i = shoe.length - 1; i > 0; i -= 1) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [shoe[i], shoe[j]] = [shoe[j], shoe[i]];
+        }
+        blackjack.shoe = shoe;
+      }
+
+      function handValue(cards) {
+        let total = 0;
+        let aces = 0;
+        cards.forEach((card) => {
+          if (card.rank === "A") {
+            aces += 1;
+            total += 11;
+          } else if (card.rank === "10" || card.rank === "J" || card.rank === "Q" || card.rank === "K") {
+            total += 10;
+          } else {
+            total += Number(card.rank);
+          }
+        });
+        while (total > 21 && aces > 0) {
+          total -= 10;
+          aces -= 1;
+        }
+        return total;
+      }
+
+      function isBlackjack(cards) {
+        return cards.length === 2 && handValue(cards) === 21;
+      }
+
+      function isSoftSeventeen(cards) {
+        if (handValue(cards) !== 17) return false;
+        let total = 0;
+        let aces = 0;
+        cards.forEach((card) => {
+          if (card.rank === "A") {
+            aces += 1;
+            total += 11;
+          } else if (card.rank === "10" || card.rank === "J" || card.rank === "Q" || card.rank === "K") {
+            total += 10;
+          } else {
+            total += Number(card.rank);
+          }
+        });
+        return aces > 0 && total === 17;
+      }
+
+      function renderBlackjackCard(card, hidden) {
+        if (hidden) return '<span class="bj-card back">?</span>';
+        const red = card.suit === "♥" || card.suit === "♦" ? " red" : "";
+        return `<span class="bj-card${red}">${card.rank}${card.suit}</span>`;
+      }
+
+      function renderBlackjack() {
+        blackjackDealerEl.innerHTML = blackjack.dealer.map((card, index) => renderBlackjackCard(card, blackjack.hideHole && index === 1)).join("");
+        if (!blackjack.dealer.length) {
+          blackjackDealerMetaEl.textContent = "Waiting for bets";
+        } else if (blackjack.hideHole) {
+          blackjackDealerMetaEl.textContent = "Hole card hidden";
+        } else {
+          blackjackDealerMetaEl.textContent = `Total ${handValue(blackjack.dealer)}`;
+        }
+
+        blackjackPlayersEl.innerHTML = blackjack.players.map((player, index) => {
+          const active = (blackjack.phase === "bet" && index === blackjack.bettor) || (blackjack.phase === "play" && index === blackjack.turn);
+          const hands = player.hands.length
+            ? player.hands.map((hand, handIndex) => {
+                const handActive = blackjack.phase === "play" && index === blackjack.turn && handIndex === blackjack.handTurn;
+                const label = player.hands.length > 1 ? `Hand ${handIndex + 1} · ` : "";
+                return `<div class="bj-split-hand${handActive ? " active" : ""}">
+                  <div class="bj-hand">${hand.cards.map((card) => renderBlackjackCard(card, false)).join("")}</div>
+                  <p class="bj-meta">${label}Bet ${hand.bet} · ${handValue(hand.cards)}</p>
+                  <p class="bj-meta">${hand.status || "&nbsp;"}</p>
+                </div>`;
+              }).join("")
+            : `<p class="bj-meta">${player.status || "&nbsp;"}</p>`;
+          const totalBet = committedBlackjackBets(player);
+          return `<article class="bj-seat${active ? " active" : ""}${player.chips <= 0 ? " broke" : ""}">
+            <h2>${player.name}</h2>
+            ${hands}
+            <p class="bj-meta">Chips ${player.chips}${totalBet ? ` · Bet ${totalBet}` : player.bet ? ` · Bet ${player.bet}` : ""}</p>
+          </article>`;
+        }).join("");
+
+        const controls = [];
+        if (blackjack.phase === "bet") {
+          const player = blackjack.players[blackjack.bettor];
+          [10, 20, 30, 50].forEach((amount) => {
+            if (amount <= player.chips) controls.push(`<button type="button" data-bet="${amount}">Bet ${amount}</button>`);
+          });
+          if (player.chips < BJ_MIN_BET) controls.push(`<button type="button" data-bet="${player.chips}">Bet ${player.chips}</button>`);
+        } else if (blackjack.phase === "play") {
+          controls.push('<button type="button" data-action="hit">Hit</button>');
+          controls.push('<button type="button" data-action="stand">Stand</button>');
+          controls.push(`<button type="button" data-action="double"${canDoubleBlackjack() ? "" : " disabled"}>Double</button>`);
+          controls.push(`<button type="button" data-action="split"${canSplitBlackjack() ? "" : " disabled"}>Split</button>`);
+        } else if (blackjack.phase === "settle") {
+          controls.push('<button type="button" data-action="next">Next hand</button>');
+        } else if (blackjack.phase === "broke") {
+          controls.push('<button type="button" data-action="reset">Reset chips</button>');
+        }
+        blackjackControlsEl.innerHTML = controls.join("");
+      }
+
+      blackjackControlsEl.addEventListener("click", (event) => {
+        const button = event.target.closest("button");
+        if (!button || button.disabled) return;
+        if (button.dataset.bet) placeBlackjackBet(Number(button.dataset.bet));
+        if (button.dataset.action === "hit") hitBlackjack();
+        if (button.dataset.action === "stand") standBlackjack();
+        if (button.dataset.action === "double") doubleBlackjack();
+        if (button.dataset.action === "split") splitBlackjack();
+        if (button.dataset.action === "next") startBlackjackBetting();
+        if (button.dataset.action === "reset") {
+          blackjack.players.forEach((player) => {
+            player.chips = blackjackSettings().chips;
+          });
+          startBlackjackBetting();
+        }
+      });
+
+      window.addEventListener("keydown", (event) => {
+        if (running) {
+          if (event.key === "w" || event.key === "W" || event.key === "ArrowUp") {
+            keys.up = true;
+            beginPlay();
+            event.preventDefault();
+          }
+          if (event.key === "s" || event.key === "S" || event.key === "ArrowDown") {
+            keys.down = true;
+            beginPlay();
+            event.preventDefault();
+          }
+          if (event.key === "Escape") stopPong();
+          if (state.winner && (event.key === " " || event.key === "Enter")) {
+            event.preventDefault();
+            resetMatch();
+          }
+          return;
+        }
+
+        if (galagaRunning) {
+          if (event.key === "ArrowLeft" || event.key === "a" || event.key === "A") galagaKeys.left = true;
+          if (event.key === "ArrowRight" || event.key === "d" || event.key === "D") galagaKeys.right = true;
+          if (event.key === " ") {
+            galagaKeys.fire = true;
+            event.preventDefault();
+          }
+          if (event.key === "Escape") stopGalaga();
+          if (event.key === "Enter" && galaga.mode !== "play") {
+            resetGalaga();
+            galaga.mode = "play";
+            galagaHintEl.textContent = "Move with A/D or arrows. Space fires.";
+          }
+          return;
+        }
+
+        if (centipedeRunning) {
+          if (event.key === "ArrowLeft" || event.key === "a" || event.key === "A") centipedeKeys.left = true;
+          if (event.key === "ArrowRight" || event.key === "d" || event.key === "D") centipedeKeys.right = true;
+          if (event.key === "ArrowUp" || event.key === "w" || event.key === "W") centipedeKeys.up = true;
+          if (event.key === "ArrowDown" || event.key === "s" || event.key === "S") centipedeKeys.down = true;
+          if (event.key === " ") {
+            centipedeKeys.fire = true;
+            event.preventDefault();
+          }
+          if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(event.key)) event.preventDefault();
+          if (event.key === "Escape") stopCentipede();
+          if (event.key === "Enter" && centipede.mode !== "play") {
+            resetCentipede();
+            centipede.mode = "play";
+            centipedeHintEl.textContent = "Move with arrows or WASD. Space fires.";
+          }
+          return;
+        }
+
+        if (asteroidsRunning) {
+          if (event.key === "ArrowLeft" || event.key === "a" || event.key === "A") asteroidsKeys.left = true;
+          if (event.key === "ArrowRight" || event.key === "d" || event.key === "D") asteroidsKeys.right = true;
+          if (event.key === "ArrowUp" || event.key === "w" || event.key === "W") asteroidsKeys.thrust = true;
+          if (event.key === " ") {
+            asteroidsKeys.fire = true;
+            event.preventDefault();
+          }
+          if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(event.key)) event.preventDefault();
+          if (event.key === "Escape") stopAsteroids();
+          if (event.key === "Enter" && asteroids.mode !== "play") {
+            resetAsteroids();
+            asteroids.mode = "play";
+            asteroidsHintEl.textContent = "Rotate with A/D or arrows. Up thrusts. Space fires.";
+          }
+          return;
+        }
+
+        if (blackjackRunning) {
+          if (event.key === "Escape") stopBlackjack();
+          if (blackjack.phase === "play") {
+            if (event.key === "h" || event.key === "H") hitBlackjack();
+            if (event.key === "s" || event.key === "S") standBlackjack();
+            if (event.key === "d" || event.key === "D") doubleBlackjack();
+            if (event.key === "p" || event.key === "P") splitBlackjack();
+          }
+          if (event.key === "Enter" && blackjack.phase === "settle") startBlackjackBetting();
+          return;
+        }
+
+        if (tetrisRunning) {
+          if (event.key === "ArrowLeft" || event.key === "a" || event.key === "A") moveTetris(-1, 0);
+          if (event.key === "ArrowRight" || event.key === "d" || event.key === "D") moveTetris(1, 0);
+          if (event.key === "ArrowDown" || event.key === "s" || event.key === "S") {
+            if (moveTetris(0, 1)) {
+              tetris.score += 1;
+              updateTetrisHud();
+            }
+          }
+          if (event.key === "ArrowUp" || event.key === "w" || event.key === "W") rotateTetris();
+          if (event.key === " ") {
+            event.preventDefault();
+            hardDropTetris();
+          }
+          if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(event.key)) event.preventDefault();
+          if (event.key === "Escape") stopTetris();
+          if (event.key === "Enter" && tetris.mode !== "play") {
+            resetTetris();
+            tetris.mode = "play";
+            tetrisHintEl.textContent = "Move with arrows. Up rotates. Space drops.";
+          }
+          return;
+        }
+
+        if (!packmanRunning) return;
+
+        const packDir = packmanDirectionFromKey(event.key);
+        if (packDir) {
+          packman.nextDir = packDir;
+          packman.started = true;
+          event.preventDefault();
+        }
+        if (event.key === "Escape") stopPackman();
+        if (event.key === "Enter" && packman.mode !== "play") {
+          resetPackman();
+          packman.mode = "play";
+          packmanHintEl.textContent = "Move with arrows or WASD. Eat every dot.";
+        }
+      });
+
+      window.addEventListener("keyup", (event) => {
+        if (event.key === "w" || event.key === "W" || event.key === "ArrowUp") keys.up = false;
+        if (event.key === "s" || event.key === "S" || event.key === "ArrowDown") keys.down = false;
+        if (event.key === "ArrowLeft" || event.key === "a" || event.key === "A") {
+          galagaKeys.left = false;
+          centipedeKeys.left = false;
+          asteroidsKeys.left = false;
+        }
+        if (event.key === "ArrowRight" || event.key === "d" || event.key === "D") {
+          galagaKeys.right = false;
+          centipedeKeys.right = false;
+          asteroidsKeys.right = false;
+        }
+        if (event.key === "ArrowUp" || event.key === "w" || event.key === "W") {
+          centipedeKeys.up = false;
+          asteroidsKeys.thrust = false;
+        }
+        if (event.key === "ArrowDown" || event.key === "s" || event.key === "S") centipedeKeys.down = false;
+        if (event.key === " ") {
+          galagaKeys.fire = false;
+          centipedeKeys.fire = false;
+          asteroidsKeys.fire = false;
+        }
+      });
+    </script>
+  </body>
+</html>
