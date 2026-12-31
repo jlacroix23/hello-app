@@ -192,8 +192,122 @@
       #tetris-view[hidden],
       #blackjack-view[hidden],
       #blackjack-setup[hidden],
-      #blackjack-table[hidden] {
+      #blackjack-table[hidden],
+      #score-panel[hidden],
+      #score-form[hidden],
+      #blackjack-score-form[hidden] {
         display: none;
+      }
+
+      .home-scores {
+        margin: 1.15rem 0 0;
+        padding: 0.85rem 0.95rem 0.7rem;
+        border-radius: 1rem;
+        border: 1px solid rgba(150, 176, 255, 0.2);
+        background: rgba(8, 12, 28, 0.45);
+        text-align: left;
+      }
+
+      .home-scores h2,
+      #score-panel h2 {
+        margin: 0 0 0.55rem;
+        font-size: 0.82rem;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #9dffd4;
+      }
+
+      .home-scores ul,
+      #score-list {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+      }
+
+      .home-scores li,
+      #score-list li {
+        display: flex;
+        justify-content: space-between;
+        gap: 0.8rem;
+        padding: 0.28rem 0;
+        border-top: 1px solid rgba(150, 176, 255, 0.12);
+        color: #d5def8;
+        font-size: 0.92rem;
+      }
+
+      .home-scores li span:last-child,
+      #score-list li span:last-child {
+        color: #ffe08a;
+        white-space: nowrap;
+      }
+
+      #score-panel {
+        margin: 1rem 0 0;
+        padding: 1rem 1rem 0.85rem;
+        border-radius: 1rem;
+        border: 1px solid rgba(157, 255, 212, 0.28);
+        background: linear-gradient(180deg, rgba(18, 28, 48, 0.96), rgba(10, 14, 28, 0.96));
+        text-align: left;
+      }
+
+      #score-panel-result,
+      .score-help {
+        margin: 0 0 0.8rem;
+        color: #d5def8;
+      }
+
+      #score-form,
+      #blackjack-score-form {
+        display: grid;
+        gap: 0.7rem;
+        margin: 0 0 0.9rem;
+      }
+
+      #score-form label,
+      #blackjack-score-form label {
+        display: grid;
+        gap: 0.35rem;
+        color: #a9b6de;
+        font-size: 0.88rem;
+      }
+
+      #score-form input,
+      #blackjack-score-form input {
+        width: 100%;
+        border: 1px solid rgba(150, 176, 255, 0.28);
+        border-radius: 0.7rem;
+        padding: 0.65rem 0.75rem;
+        font: inherit;
+        color: #eef3ff;
+        background: #0c1224;
+      }
+
+      #score-form input:focus,
+      #blackjack-score-form input:focus {
+        outline: 3px solid #8dffd2;
+        outline-offset: 2px;
+      }
+
+      .score-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.6rem;
+      }
+
+      #score-list {
+        margin-top: 0.2rem;
+      }
+
+      .score-empty {
+        color: #a9b6de;
+      }
+
+      @media (max-width: 640px) {
+        .home-scores,
+        #score-panel {
+          padding-left: 0.75rem;
+          padding-right: 0.75rem;
+        }
       }
 
       .bj-felt {
@@ -1247,6 +1361,10 @@
             <span class="game-name">Blackjack</span>
           </button>
         </div>
+        <div class="home-scores">
+          <h2>High scores</h2>
+          <ul id="home-score-list"></ul>
+        </div>
         <div class="landing-footer" aria-hidden="true">
           <span>THE NIGHT IS YOUNG &middot; TAKE YOUR SHOT AT THE HIGH SCORE</span>
           <span>CREDITS: &infin; &nbsp; FREE PLAY</span>
@@ -1417,6 +1535,29 @@
           <button type="button" id="blackjack-back" class="secondary">Back</button>
         </div>
       </section>
+
+      <section id="score-panel" hidden>
+        <h2 id="score-panel-title">Game over</h2>
+        <p id="score-panel-result">Score 0</p>
+        <form id="score-form">
+          <label for="score-name">
+            Username
+            <input id="score-name" name="username" maxlength="12" autocomplete="nickname" placeholder="YOUR NAME" />
+          </label>
+          <div class="score-actions">
+            <button type="submit" id="score-save">Save score</button>
+            <button type="button" id="score-skip" class="secondary">Play again</button>
+          </div>
+        </form>
+        <form id="blackjack-score-form" hidden>
+          <div id="blackjack-score-fields"></div>
+          <div class="score-actions">
+            <button type="submit" id="blackjack-score-save">Save scores</button>
+            <button type="button" id="blackjack-score-skip" class="secondary">Leave table</button>
+          </div>
+        </form>
+        <ol id="score-list"></ol>
+      </section>
     </main>
     <script>
       const appEl = document.getElementById("app");
@@ -1465,7 +1606,32 @@
       const tetrisDifficultyLabel = document.getElementById("tetris-difficulty-label");
       const blackjackDifficultyEl = document.getElementById("blackjack-difficulty");
       const blackjackDifficultyLabel = document.getElementById("blackjack-difficulty-label");
+      const scorePanel = document.getElementById("score-panel");
+      const scorePanelTitle = document.getElementById("score-panel-title");
+      const scorePanelResult = document.getElementById("score-panel-result");
+      const scoreForm = document.getElementById("score-form");
+      const scoreNameInput = document.getElementById("score-name");
+      const scoreSaveBtn = document.getElementById("score-save");
+      const scoreSkipBtn = document.getElementById("score-skip");
+      const blackjackScoreForm = document.getElementById("blackjack-score-form");
+      const blackjackScoreFields = document.getElementById("blackjack-score-fields");
+      const blackjackScoreSaveBtn = document.getElementById("blackjack-score-save");
+      const blackjackScoreSkipBtn = document.getElementById("blackjack-score-skip");
+      const scoreListEl = document.getElementById("score-list");
+      const homeScoreList = document.getElementById("home-score-list");
       const DIFFICULTY_LABELS = { 1: "Easy", 2: "Normal", 3: "Hard" };
+      const SCORE_STORAGE_KEY = "midnightArcadeHighScores";
+      const NAME_STORAGE_KEY = "midnightArcadePlayerName";
+      const SCORE_GAMES = [
+        { id: "pong", label: "Pong" },
+        { id: "galaga", label: "Galaga" },
+        { id: "packman", label: "Packman" },
+        { id: "centipede", label: "Centipede" },
+        { id: "asteroids", label: "Asteroids" },
+        { id: "tetris", label: "Tetris" },
+        { id: "blackjack", label: "Blackjack" },
+      ];
+      let scoreSession = null;
       const scoreEl = document.getElementById("pong-score");
       const hintEl = document.getElementById("pong-hint");
       const canvas = document.getElementById("pong-canvas");
@@ -1516,6 +1682,7 @@
       });
 
       function showHome() {
+        hideScorePanel();
         pongView.hidden = true;
         galagaView.hidden = true;
         packmanView.hidden = true;
@@ -1525,7 +1692,192 @@
         blackjackView.hidden = true;
         homeView.hidden = false;
         appEl.classList.remove("pong-mode", "galaga-mode", "packman-mode", "centipede-mode", "asteroids-mode", "tetris-mode", "blackjack-mode");
+        renderHomeScores();
       }
+
+      function scorePanelOpen() {
+        return !scorePanel.hidden;
+      }
+
+      function escapeHtml(value) {
+        return String(value).replace(/[&<>"']/g, (char) => ({
+          "&": "&amp;",
+          "<": "&lt;",
+          ">": "&gt;",
+          '"': "&quot;",
+          "'": "&#39;",
+        }[char]));
+      }
+
+      function cleanName(value) {
+        return String(value || "").replace(/[^\w \-]/g, "").trim().replace(/\s+/g, " ").slice(0, 12);
+      }
+
+      function readScoreStore() {
+        try {
+          const parsed = JSON.parse(localStorage.getItem(SCORE_STORAGE_KEY) || "{}");
+          return parsed && typeof parsed === "object" ? parsed : {};
+        } catch (error) {
+          return {};
+        }
+      }
+
+      function writeScoreStore(store) {
+        localStorage.setItem(SCORE_STORAGE_KEY, JSON.stringify(store));
+      }
+
+      function scoresFor(game) {
+        const list = readScoreStore()[game];
+        return Array.isArray(list) ? list : [];
+      }
+
+      function lastPlayerName() {
+        return cleanName(localStorage.getItem(NAME_STORAGE_KEY) || "");
+      }
+
+      function addHighScore(game, name, score, difficulty) {
+        const store = readScoreStore();
+        const list = Array.isArray(store[game]) ? store[game].slice() : [];
+        list.push({
+          name,
+          score: Number(score) || 0,
+          difficulty: DIFFICULTY_LABELS[Number(difficulty)] || "Normal",
+          at: Date.now(),
+        });
+        list.sort((a, b) => b.score - a.score || a.at - b.at);
+        store[game] = list.slice(0, 10);
+        writeScoreStore(store);
+        localStorage.setItem(NAME_STORAGE_KEY, name);
+      }
+
+      function renderScoreList(game) {
+        const list = scoresFor(game);
+        if (!list.length) {
+          scoreListEl.innerHTML = '<li class="score-empty">No scores saved yet.</li>';
+          return;
+        }
+        scoreListEl.innerHTML = list.map((entry, index) => (
+          `<li><span>${index + 1}. ${escapeHtml(entry.name)} · ${escapeHtml(entry.difficulty || "Normal")}</span><span>${entry.score}</span></li>`
+        )).join("");
+      }
+
+      function renderHomeScores() {
+        homeScoreList.innerHTML = SCORE_GAMES.map((game) => {
+          const top = scoresFor(game.id)[0];
+          const value = top ? `${escapeHtml(top.name)} · ${top.score}` : "—";
+          return `<li><span>${game.label}</span><span>${value}</span></li>`;
+        }).join("");
+      }
+
+      function hideScorePanel() {
+        scorePanel.hidden = true;
+        scoreSession = null;
+        scoreForm.hidden = false;
+        blackjackScoreForm.hidden = true;
+      }
+
+      function offerHighScore(options) {
+        scoreSession = {
+          kind: "single",
+          game: options.game,
+          score: options.score,
+          difficulty: options.difficulty,
+          onReplay: options.onReplay,
+          saved: false,
+        };
+        homeView.hidden = true;
+        scorePanelTitle.textContent = options.title || "Game over";
+        scorePanelResult.textContent = options.detail || `Score ${options.score}`;
+        scoreNameInput.value = lastPlayerName();
+        scoreSaveBtn.disabled = false;
+        scoreSaveBtn.textContent = "Save score";
+        scoreSkipBtn.textContent = options.replayLabel || "Play again";
+        scoreForm.hidden = false;
+        blackjackScoreForm.hidden = true;
+        renderScoreList(options.game);
+        scorePanel.hidden = false;
+        scoreNameInput.focus();
+        scoreNameInput.select();
+      }
+
+      function offerBlackjackScores(options) {
+        scoreSession = {
+          kind: "blackjack",
+          game: "blackjack",
+          players: options.players,
+          difficulty: options.difficulty,
+          onReplay: options.onReplay,
+          saved: false,
+        };
+        scorePanelTitle.textContent = options.title || "Table over";
+        scorePanelResult.textContent = options.detail || "Save each player's chip count.";
+        blackjackScoreFields.innerHTML = options.players.map((player, index) => (
+          `<label for="blackjack-score-name-${index}">${escapeHtml(player.label)} · ${player.chips} chips
+            <input id="blackjack-score-name-${index}" maxlength="12" autocomplete="nickname" placeholder="YOUR NAME" value="${index === 0 ? escapeHtml(lastPlayerName()) : ""}" />
+          </label>`
+        )).join("");
+        blackjackScoreSaveBtn.disabled = false;
+        blackjackScoreSaveBtn.textContent = "Save scores";
+        blackjackScoreSkipBtn.textContent = options.replayLabel || "Leave table";
+        scoreForm.hidden = true;
+        blackjackScoreForm.hidden = false;
+        renderScoreList("blackjack");
+        scorePanel.hidden = false;
+        const firstField = document.getElementById("blackjack-score-name-0");
+        if (firstField) {
+          firstField.focus();
+          firstField.select();
+        }
+      }
+
+      function finishScoreSession() {
+        const replay = scoreSession && scoreSession.onReplay;
+        hideScorePanel();
+        if (typeof replay === "function") replay();
+      }
+
+      scoreForm.addEventListener("submit", (event) => {
+        event.preventDefault();
+        if (!scoreSession || scoreSession.kind !== "single" || scoreSession.saved) return;
+        const name = cleanName(scoreNameInput.value);
+        if (!name) {
+          scoreNameInput.focus();
+          return;
+        }
+        addHighScore(scoreSession.game, name, scoreSession.score, scoreSession.difficulty);
+        scoreSession.saved = true;
+        scoreSaveBtn.disabled = true;
+        scoreSaveBtn.textContent = "Saved";
+        renderScoreList(scoreSession.game);
+        renderHomeScores();
+      });
+
+      blackjackScoreForm.addEventListener("submit", (event) => {
+        event.preventDefault();
+        if (!scoreSession || scoreSession.kind !== "blackjack" || scoreSession.saved) return;
+        let savedAny = false;
+        scoreSession.players.forEach((player, index) => {
+          const field = document.getElementById(`blackjack-score-name-${index}`);
+          const name = cleanName(field && field.value);
+          if (!name) return;
+          addHighScore("blackjack", name, player.chips, scoreSession.difficulty);
+          savedAny = true;
+        });
+        if (!savedAny) {
+          const firstField = document.getElementById("blackjack-score-name-0");
+          if (firstField) firstField.focus();
+          return;
+        }
+        scoreSession.saved = true;
+        blackjackScoreSaveBtn.disabled = true;
+        blackjackScoreSaveBtn.textContent = "Saved";
+        renderScoreList("blackjack");
+        renderHomeScores();
+      });
+
+      scoreSkipBtn.addEventListener("click", finishScoreSession);
+      blackjackScoreSkipBtn.addEventListener("click", finishScoreSession);
+      renderHomeScores();
 
       function startPong() {
         stopGalagaLoop();
@@ -1544,6 +1896,7 @@
         pongView.hidden = false;
         appEl.classList.remove("galaga-mode", "packman-mode", "centipede-mode", "asteroids-mode", "tetris-mode", "blackjack-mode");
         appEl.classList.add("pong-mode");
+        hideScorePanel();
         resetMatch();
         running = true;
         canvas.focus();
@@ -1663,10 +2016,26 @@
       function finishPoint(direction) {
         if (state.playerScore >= 5) {
           state.winner = "You win!";
-          hintEl.textContent = "Press Space to play again.";
+          hintEl.textContent = "Enter a username to save your score.";
+          offerHighScore({
+            game: "pong",
+            title: "You win!",
+            score: state.playerScore,
+            detail: `You ${state.playerScore} · CPU ${state.cpuScore}`,
+            difficulty: pongDifficultyEl.value,
+            onReplay: resetMatch,
+          });
         } else if (state.cpuScore >= 5) {
           state.winner = "CPU wins!";
-          hintEl.textContent = "Press Space to play again.";
+          hintEl.textContent = "Enter a username to save your score.";
+          offerHighScore({
+            game: "pong",
+            title: "CPU wins!",
+            score: state.playerScore,
+            detail: `You ${state.playerScore} · CPU ${state.cpuScore}`,
+            difficulty: pongDifficultyEl.value,
+            onReplay: resetMatch,
+          });
         } else {
           waiting = true;
           resetBall(direction);
@@ -1764,6 +2133,7 @@
         resetGalaga();
         galaga.mode = "play";
         galagaRunning = true;
+        hideScorePanel();
         galagaHintEl.textContent = "Move with A/D or arrows. Space fires.";
         galagaLoop();
       }
@@ -1817,7 +2187,7 @@
 
       galagaDifficultyEl.addEventListener("input", () => {
         updateGalagaDifficultyLabel();
-        if (!galagaRunning) return;
+        if (!galagaRunning || scorePanelOpen()) return;
         resetGalaga();
         galaga.mode = "play";
         galagaHintEl.textContent = "Move with A/D or arrows. Space fires.";
@@ -1942,7 +2312,19 @@
             updateGalagaHud();
             if (galaga.lives <= 0) {
               galaga.mode = "over";
-              galagaHintEl.textContent = "Game over. Press Enter or tap to play again.";
+              galagaHintEl.textContent = "Game over. Enter a username to save your score.";
+              offerHighScore({
+                game: "galaga",
+                title: "Game over",
+                score: galaga.score,
+                detail: `Score ${galaga.score}`,
+                difficulty: galagaDifficultyEl.value,
+                onReplay: () => {
+                  resetGalaga();
+                  galaga.mode = "play";
+                  galagaHintEl.textContent = "Move with A/D or arrows. Space fires.";
+                },
+              });
             }
           }
         }
@@ -2032,6 +2414,7 @@
           event.preventDefault();
           if (!galagaRunning) return;
           if (galaga.mode !== "play") {
+            if (scorePanelOpen()) return;
             resetGalaga();
             galaga.mode = "play";
             galagaHintEl.textContent = "Move with A/D or arrows. Space fires.";
@@ -2055,6 +2438,7 @@
       galagaCanvas.addEventListener("pointerdown", () => {
         if (!galagaRunning) return;
         if (galaga.mode !== "play") {
+          if (scorePanelOpen()) return;
           resetGalaga();
           galaga.mode = "play";
           galagaHintEl.textContent = "Move with A/D or arrows. Space fires.";
@@ -2125,7 +2509,7 @@
 
       packmanDifficultyEl.addEventListener("input", () => {
         updatePackmanDifficultyLabel();
-        if (!packmanRunning) return;
+        if (!packmanRunning || scorePanelOpen()) return;
         resetPackman();
         packman.mode = "play";
         packmanHintEl.textContent = "Move with arrows or WASD. Eat every dot.";
@@ -2150,6 +2534,7 @@
         packmanView.hidden = false;
         appEl.classList.remove("pong-mode", "galaga-mode", "centipede-mode", "asteroids-mode", "tetris-mode", "blackjack-mode");
         appEl.classList.add("packman-mode");
+        hideScorePanel();
         resetPackman();
         packman.mode = "play";
         packmanRunning = true;
@@ -2384,7 +2769,19 @@
                 updatePackmanHud();
                 if (packman.lives <= 0) {
                   packman.mode = "over";
-                  packmanHintEl.textContent = "Game over. Press Enter to play again.";
+                  packmanHintEl.textContent = "Game over. Enter a username to save your score.";
+                  offerHighScore({
+                    game: "packman",
+                    title: "Game over",
+                    score: packman.score,
+                    detail: `Score ${packman.score}`,
+                    difficulty: packmanDifficultyEl.value,
+                    onReplay: () => {
+                      resetPackman();
+                      packman.mode = "play";
+                      packmanHintEl.textContent = "Move with arrows or WASD. Eat every dot.";
+                    },
+                  });
                 } else {
                   respawnPackman();
                 }
@@ -2395,7 +2792,19 @@
 
         if (packmanDots.every((row) => row.every((cell) => !cell))) {
           packman.mode = "won";
-          packmanHintEl.textContent = "You cleared the maze. Press Enter to play again.";
+          packmanHintEl.textContent = "You cleared the maze. Enter a username to save your score.";
+          offerHighScore({
+            game: "packman",
+            title: "You win!",
+            score: packman.score,
+            detail: `Score ${packman.score}`,
+            difficulty: packmanDifficultyEl.value,
+            onReplay: () => {
+              resetPackman();
+              packman.mode = "play";
+              packmanHintEl.textContent = "Move with arrows or WASD. Eat every dot.";
+            },
+          });
         }
       }
 
@@ -2467,6 +2876,7 @@
       function setPackmanDir(dir) {
         if (!packmanRunning) return;
         if (packman.mode !== "play") {
+          if (scorePanelOpen()) return;
           resetPackman();
           packman.mode = "play";
           packmanHintEl.textContent = "Move with arrows or WASD. Eat every dot.";
@@ -2489,7 +2899,7 @@
       bindPackmanPad("packman-down", "down");
 
       packmanCanvas.addEventListener("pointerdown", () => {
-        if (!packmanRunning || packman.mode === "play") return;
+        if (!packmanRunning || packman.mode === "play" || scorePanelOpen()) return;
         resetPackman();
         packman.mode = "play";
         packmanHintEl.textContent = "Move with arrows or WASD. Eat every dot.";
@@ -2539,6 +2949,7 @@
         centipedeView.hidden = false;
         appEl.classList.remove("pong-mode", "galaga-mode", "packman-mode", "asteroids-mode", "tetris-mode", "blackjack-mode");
         appEl.classList.add("centipede-mode");
+        hideScorePanel();
         resetCentipede();
         centipede.mode = "play";
         centipedeRunning = true;
@@ -2577,7 +2988,7 @@
 
       centipedeDifficultyEl.addEventListener("input", () => {
         updateCentipedeDifficultyLabel();
-        if (!centipedeRunning) return;
+        if (!centipedeRunning || scorePanelOpen()) return;
         resetCentipede();
         centipede.mode = "play";
         centipedeHintEl.textContent = "Move with arrows or WASD. Space fires.";
@@ -2733,7 +3144,19 @@
             updateCentipedeHud();
             if (centipede.lives <= 0) {
               centipede.mode = "over";
-              centipedeHintEl.textContent = "Game over. Press Enter to play again.";
+              centipedeHintEl.textContent = "Game over. Enter a username to save your score.";
+              offerHighScore({
+                game: "centipede",
+                title: "Game over",
+                score: centipede.score,
+                detail: `Score ${centipede.score}`,
+                difficulty: centipedeDifficultyEl.value,
+                onReplay: () => {
+                  resetCentipede();
+                  centipede.mode = "play";
+                  centipedeHintEl.textContent = "Move with arrows or WASD. Space fires.";
+                },
+              });
             }
           }
         }
@@ -2818,6 +3241,7 @@
           event.preventDefault();
           if (!centipedeRunning) return;
           if (centipede.mode !== "play") {
+            if (scorePanelOpen()) return;
             resetCentipede();
             centipede.mode = "play";
             centipedeHintEl.textContent = "Move with arrows or WASD. Space fires.";
@@ -2841,6 +3265,7 @@
       centipedeCanvas.addEventListener("pointerdown", () => {
         if (!centipedeRunning) return;
         if (centipede.mode !== "play") {
+          if (scorePanelOpen()) return;
           resetCentipede();
           centipede.mode = "play";
           centipedeHintEl.textContent = "Move with arrows or WASD. Space fires.";
@@ -2888,6 +3313,7 @@
         asteroidsView.hidden = false;
         appEl.classList.remove("pong-mode", "galaga-mode", "packman-mode", "centipede-mode", "tetris-mode", "blackjack-mode");
         appEl.classList.add("asteroids-mode");
+        hideScorePanel();
         resetAsteroids();
         asteroids.mode = "play";
         asteroidsRunning = true;
@@ -2925,7 +3351,7 @@
 
       asteroidsDifficultyEl.addEventListener("input", () => {
         updateAsteroidsDifficultyLabel();
-        if (!asteroidsRunning) return;
+        if (!asteroidsRunning || scorePanelOpen()) return;
         resetAsteroids();
         asteroids.mode = "play";
         asteroidsHintEl.textContent = "Rotate with A/D or arrows. Up thrusts. Space fires.";
@@ -3057,7 +3483,19 @@
             updateAsteroidsHud();
             if (asteroids.lives <= 0) {
               asteroids.mode = "over";
-              asteroidsHintEl.textContent = "Game over. Press Enter to play again.";
+              asteroidsHintEl.textContent = "Game over. Enter a username to save your score.";
+              offerHighScore({
+                game: "asteroids",
+                title: "Game over",
+                score: asteroids.score,
+                detail: `Score ${asteroids.score}`,
+                difficulty: asteroidsDifficultyEl.value,
+                onReplay: () => {
+                  resetAsteroids();
+                  asteroids.mode = "play";
+                  asteroidsHintEl.textContent = "Rotate with A/D or arrows. Up thrusts. Space fires.";
+                },
+              });
             }
           }
         }
@@ -3142,6 +3580,7 @@
           event.preventDefault();
           if (!asteroidsRunning) return;
           if (asteroids.mode !== "play") {
+            if (scorePanelOpen()) return;
             resetAsteroids();
             asteroids.mode = "play";
             asteroidsHintEl.textContent = "Rotate with A/D or arrows. Up thrusts. Space fires.";
@@ -3212,6 +3651,7 @@
         tetrisView.hidden = false;
         appEl.classList.remove("pong-mode", "galaga-mode", "packman-mode", "centipede-mode", "asteroids-mode", "blackjack-mode");
         appEl.classList.add("tetris-mode");
+        hideScorePanel();
         resetTetris();
         tetris.mode = "play";
         tetrisRunning = true;
@@ -3245,7 +3685,7 @@
 
       tetrisDifficultyEl.addEventListener("input", () => {
         updateTetrisDifficultyLabel();
-        if (!tetrisRunning) return;
+        if (!tetrisRunning || scorePanelOpen()) return;
         resetTetris();
         tetris.mode = "play";
         tetrisHintEl.textContent = "Move with arrows. Up rotates. Space drops.";
@@ -3277,7 +3717,19 @@
         tetris.piece = { type, rotation: 0, x: 3, y: 0 };
         if (tetrisCollides(tetris.piece, 0, 0, 0)) {
           tetris.mode = "over";
-          tetrisHintEl.textContent = "Game over. Press Enter to play again.";
+          tetrisHintEl.textContent = "Game over. Enter a username to save your score.";
+          offerHighScore({
+            game: "tetris",
+            title: "Game over",
+            score: tetris.score,
+            detail: `Score ${tetris.score}`,
+            difficulty: tetrisDifficultyEl.value,
+            onReplay: () => {
+              resetTetris();
+              tetris.mode = "play";
+              tetrisHintEl.textContent = "Move with arrows. Up rotates. Space drops.";
+            },
+          });
         }
       }
 
@@ -3433,6 +3885,7 @@
           event.preventDefault();
           if (!tetrisRunning) return;
           if (tetris.mode !== "play") {
+            if (scorePanelOpen()) return;
             resetTetris();
             tetris.mode = "play";
             tetrisHintEl.textContent = "Move with arrows. Up rotates. Space drops.";
@@ -3471,7 +3924,7 @@
 
       blackjackDifficultyEl.addEventListener("input", () => {
         updateBlackjackDifficultyLabel();
-        if (!blackjackRunning) return;
+        if (!blackjackRunning || scorePanelOpen()) return;
         if (blackjack.players.length) openBlackjackTable(blackjack.players.length);
         else showBlackjackSetup();
       });
@@ -3486,6 +3939,8 @@
         turn: 0,
         handTurn: 0,
         bettor: 0,
+        roundsPlayed: 0,
+        scoresPrompted: false,
       };
 
       function startBlackjack() {
@@ -3507,6 +3962,9 @@
         appEl.classList.remove("pong-mode", "galaga-mode", "packman-mode", "centipede-mode", "asteroids-mode", "tetris-mode");
         appEl.classList.add("blackjack-mode");
         blackjackRunning = true;
+        hideScorePanel();
+        blackjack.roundsPlayed = 0;
+        blackjack.scoresPrompted = false;
         showBlackjackSetup();
       }
 
@@ -3514,12 +3972,49 @@
         blackjackRunning = false;
       }
 
+      function blackjackScorePlayers() {
+        return blackjack.players.map((player) => ({
+          label: player.name,
+          chips: player.chips,
+        }));
+      }
+
+      function promptBlackjackScores(replayLabel, onReplay) {
+        if (!blackjack.players.length || blackjack.roundsPlayed <= 0 || blackjack.scoresPrompted) return false;
+        blackjack.scoresPrompted = true;
+        blackjackHintEl.textContent = "Enter a username to save each player's chips.";
+        offerBlackjackScores({
+          title: "Table over",
+          detail: "Save each player's remaining chips.",
+          players: blackjackScorePlayers(),
+          difficulty: blackjackDifficultyEl.value,
+          replayLabel,
+          onReplay,
+        });
+        return true;
+      }
+
       function stopBlackjack() {
+        if (scorePanelOpen()) {
+          hideScorePanel();
+          stopBlackjackLoop();
+          showHome();
+          return;
+        }
+        if (promptBlackjackScores("Leave table", () => {
+          stopBlackjackLoop();
+          showHome();
+        })) return;
         stopBlackjackLoop();
         showHome();
       }
 
       function showBlackjackSetup() {
+        if (blackjackRunning && promptBlackjackScores("New table", () => {
+          blackjack.roundsPlayed = 0;
+          blackjack.scoresPrompted = false;
+          showBlackjackSetup();
+        })) return;
         blackjack.phase = "setup";
         blackjack.players = [];
         blackjack.dealer = [];
@@ -3530,6 +4025,9 @@
       }
 
       function openBlackjackTable(count) {
+        blackjack.roundsPlayed = 0;
+        blackjack.scoresPrompted = false;
+        hideScorePanel();
         blackjack.players = Array.from({ length: count }, (_, index) => ({
           name: `Player ${index + 1}`,
           chips: blackjackSettings().chips,
@@ -3560,8 +4058,16 @@
         blackjack.bettor = blackjack.players.findIndex((player) => player.chips > 0);
         if (blackjack.bettor === -1) {
           blackjack.phase = "broke";
-          blackjackHintEl.textContent = "Every player is out of chips. Start a new table to play again.";
+          blackjackHintEl.textContent = "Every player is out of chips. Enter a username to save the chip counts.";
           renderBlackjack();
+          promptBlackjackScores("Reset chips", () => {
+            blackjack.players.forEach((player) => {
+              player.chips = blackjackSettings().chips;
+            });
+            blackjack.roundsPlayed = 0;
+            blackjack.scoresPrompted = false;
+            startBlackjackBetting();
+          });
           return;
         }
         blackjackHintEl.textContent = `${blackjack.players[blackjack.bettor].name}, place a fake bet.`;
@@ -3817,6 +4323,7 @@
           });
           player.done = true;
         });
+        blackjack.roundsPlayed += 1;
         blackjackHintEl.textContent = "Round over. Deal the next hand when you are ready.";
         renderBlackjack();
       }
@@ -3940,7 +4447,7 @@
 
       blackjackControlsEl.addEventListener("click", (event) => {
         const button = event.target.closest("button");
-        if (!button || button.disabled) return;
+        if (!button || button.disabled || scorePanelOpen()) return;
         if (button.dataset.bet) placeBlackjackBet(Number(button.dataset.bet));
         if (button.dataset.action === "hit") hitBlackjack();
         if (button.dataset.action === "stand") standBlackjack();
@@ -3956,6 +4463,19 @@
       });
 
       window.addEventListener("keydown", (event) => {
+        if (scorePanelOpen()) {
+          if (event.key === "Escape") {
+            if (running) stopPong();
+            else if (galagaRunning) stopGalaga();
+            else if (packmanRunning) stopPackman();
+            else if (centipedeRunning) stopCentipede();
+            else if (asteroidsRunning) stopAsteroids();
+            else if (tetrisRunning) stopTetris();
+            else if (blackjackRunning) stopBlackjack();
+          }
+          return;
+        }
+
         if (running) {
           if (event.key === "w" || event.key === "W" || event.key === "ArrowUp") {
             keys.up = true;
